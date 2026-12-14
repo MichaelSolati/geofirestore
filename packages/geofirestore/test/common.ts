@@ -1,17 +1,12 @@
-import * as chai from 'chai';
-import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
+
+import firebase from 'firebase/compat/app';
 import {encodeDocumentAdd} from 'geofirestore-core';
 import {distance} from 'geokit';
-import axios from 'axios';
+import {expect} from 'vitest';
 
 import {GeoCollectionReference, GeoFirestore, GeoFirestoreTypes} from '../src';
 
-/*************/
-/*  GLOBALS  */
-/*************/
-const expect = chai.expect;
-// Define dummy data for database
 export const validDocumentData: () => GeoFirestoreTypes.DocumentData[] = () => [
   {coordinates: new firebase.firestore.GeoPoint(2, 3), count: 0},
   {coordinates: new firebase.firestore.GeoPoint(50, -7), count: 1},
@@ -22,13 +17,11 @@ export const validDocumentData: () => GeoFirestoreTypes.DocumentData[] = () => [
 ];
 export const validGeoDocumentData = () =>
   validDocumentData().map(e => encodeDocumentAdd(e));
-// Define dummy setOptions to sanitize
 export const dummySetOptions: GeoFirestoreTypes.SetOptions = {
   merge: true,
   customKey: 'foobar',
   mergeFields: ['a', 'b'],
 };
-// Define examples of valid and invalid parameters
 export const invalidFirestores: any[] = [
   null,
   undefined,
@@ -152,52 +145,55 @@ export const validQueryCriterias: GeoFirestoreTypes.QueryCriteria[] = [
   {radius: 0},
 ];
 
-// Create global constiables to hold the Firebasestore and GeoFirestore constiables
 export let firestore: firebase.firestore.Firestore;
 export let collection: firebase.firestore.CollectionReference;
 export let geofirestore: GeoFirestore;
 export let geocollection: GeoCollectionReference;
 
-// Initialize Firebase
-firebase.initializeApp({
-  apiKey: 'AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88',
-  databaseURL: 'https://geofirestore.firebaseio.com',
-  projectId,
-});
+if (!firebase.apps.length) {
+  firebase.initializeApp({
+    apiKey: 'AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88',
+    databaseURL: 'https://geofirestore.firebaseio.com',
+    projectId,
+  });
+}
 
-/**********************/
-/*  HELPER FUNCTIONS  */
-/**********************/
-/* Helper functions which runs before each Jasmine test has started */
-export function beforeEachHelper(done: any): void {
-  if (firestore) {
-    firestore.terminate();
+export async function beforeEachHelper(): Promise<void> {
+  if (!firestore) {
+    firestore = firebase.firestore();
+    firestore.useEmulator('127.0.0.1', 8080);
   }
-  firestore = firebase.firestore();
-  firestore.useEmulator('localhost', 8080);
   collection = firestore.collection(testCollectionName);
   geofirestore = new GeoFirestore(firestore);
   geocollection = new GeoCollectionReference(collection);
-  done();
 }
 
-/* Helper functions which runs after each Jasmine test has completed */
-export function afterEachHelper(done: any): void {
-  axios
-    .delete(
-      `http://${process.env.FIREBASE_FIRESTORE_EMULATOR_ADDRESS}/emulator/v1/projects/${projectId}/databases/(default)/documents`
-    )
-    .then(() => done());
+export async function afterEachHelper(): Promise<void> {
+  const host =
+    process.env.FIRESTORE_EMULATOR_HOST ||
+    process.env.FIREBASE_FIRESTORE_EMULATOR_ADDRESS ||
+    '127.0.0.1:8080';
+  await fetch(
+    `http://${host}/emulator/v1/projects/${projectId}/databases/(default)/documents`,
+    {method: 'DELETE'},
+  );
 }
 
-/* Helper function designed to create docs within a certain range of coordinates */
+export function expectDeepMembers(
+  actual: unknown[],
+  expected: unknown[],
+): void {
+  expect(actual).toHaveLength(expected.length);
+  expect(actual).toEqual(expect.arrayContaining(expected));
+}
+
 export function generateDocs(
   total = 100,
   center = new firebase.firestore.GeoPoint(0, 0),
   maxLat = 0.5,
   minLat = -0.5,
   maxLng = 0.5,
-  minLng = -0.5
+  minLng = -0.5,
 ): Array<{coordinates: firebase.firestore.GeoPoint; distance: number}> {
   return new Array(total).fill(0).map(() => {
     const lat = Math.random() * (maxLat - minLat + 1) + minLat;
@@ -210,51 +206,38 @@ export function generateDocs(
   });
 }
 
-/* Common error handler for use in .catch() statements of promises. This will
- * cause the test to fail, outputting the details of the exception. Otherwise, tests
- * tend to fail due to the Jasmine ASYNC timeout and provide no details of what actually
- * went wrong.
- **/
-export function failTestOnCaughtError(error: any) {
-  expect(error).to.throw();
+export function failTestOnCaughtError(fn: () => unknown): void {
+  expect(fn).toThrow();
 }
 
-/* Returns a promise which is fulfilled after the inputted number of milliseconds pass */
 export function wait(milliseconds = 100): Promise<void> {
   return new Promise(resolve => {
-    const timeout = window.setTimeout(() => {
-      window.clearTimeout(timeout);
+    const timeout = globalThis.setTimeout(() => {
+      globalThis.clearTimeout(timeout);
       resolve();
     }, milliseconds);
   });
 }
 
 export function stubDatabase(
-  docs: Array<{[key: string]: any}> = validDocumentData()
+  docs: Array<{[key: string]: any}> = validDocumentData(),
 ): Promise<any> {
-  const geofirestore = new GeoFirestore(firestore);
-  const batch = geofirestore.batch();
-  const geocollection = new GeoCollectionReference(collection);
+  const geo = new GeoFirestore(firestore);
+  const batch = geo.batch();
+  const geoCol = new GeoCollectionReference(collection);
   docs.forEach((item, index) => {
-    const insert = geocollection.doc(`loc${index}`);
+    const insert = geoCol.doc(`loc${index}`);
     batch.set(insert, item);
   });
   return batch.commit();
 }
 
-/**
- * Function which validates GeoPoints then calculates the distance, in kilometers, between them.
- *
- * @param location1 The GeoPoint of the first location.
- * @param location2 The GeoPoint of the second location.
- * @return The distance, in kilometers, between the inputted locations.
- */
 export function calculateDistance(
   location1: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  location2: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint
+  location2: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
 ): number {
   return distance(
     {lat: location1.latitude, lng: location1.longitude},
-    {lat: location2.latitude, lng: location2.longitude}
+    {lat: location2.latitude, lng: location2.longitude},
   );
 }

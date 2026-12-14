@@ -1,243 +1,176 @@
-import * as chai from 'chai';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
-import {GeoDocumentSnapshot} from '../src/GeoDocumentSnapshot';
 import {GeoDocumentReference} from '../src/GeoDocumentReference';
+import {GeoDocumentSnapshot} from '../src/GeoDocumentSnapshot';
 import {
   afterEachHelper,
   beforeEachHelper,
   collection,
-  validGeoDocumentData,
+  geocollection,
   invalidFirestores,
   stubDatabase,
-  geocollection,
+  validGeoDocumentData,
 } from './common';
 
-const expect = chai.expect;
-
 describe('GeoDocumentSnapshot Tests:', () => {
-  // Reset the Firestore before each test
-  beforeEach(done => {
-    beforeEachHelper(done);
+  beforeEach(async () => {
+    await beforeEachHelper();
   });
 
-  afterEach(done => {
-    afterEachHelper(done);
+  afterEach(async () => {
+    await afterEachHelper();
   });
 
   describe('Constructor:', () => {
-    it('Constructor does not throw errors given valid Firestore DocumentSnapshot', done => {
-      stubDatabase()
-        .then(() => collection.doc('loc0').get())
-        .then(snapshot => {
-          expect(() => new GeoDocumentSnapshot(snapshot)).to.not.throw();
-        })
-        .then(done);
+    it('Constructor does not throw errors given valid Firestore DocumentSnapshot', async () => {
+      await stubDatabase();
+      const snapshot = await collection.doc('loc0').get();
+      expect(() => new GeoDocumentSnapshot(snapshot)).not.toThrow();
     });
 
     it('Constructor throws errors given invalid Firestore DocumentSnapshot', () => {
       invalidFirestores.forEach(invalid => {
-        expect(() => new GeoDocumentSnapshot(invalid)).to.throw();
+        expect(() => new GeoDocumentSnapshot(invalid)).toThrow();
       });
     });
   });
 
   describe('native:', () => {
-    it('native will return the native Firestore DocumentSnapshot instance', done => {
-      stubDatabase()
-        .then(() => collection.doc('loc0').get())
-        .then(snapshot => {
-          const geodocumentsnapshot = new GeoDocumentSnapshot(snapshot);
-          expect(geodocumentsnapshot.native).to.equal(snapshot);
-        })
-        .then(done);
+    it('native will return the native Firestore DocumentSnapshot instance', async () => {
+      await stubDatabase();
+      const snapshot = await collection.doc('loc0').get();
+      const geodocumentsnapshot = new GeoDocumentSnapshot(snapshot);
+      expect(geodocumentsnapshot.native).toBe(snapshot);
     });
   });
 
   describe('exists:', () => {
-    it('exists returns true if document exists', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.exists).to.be.true;
-        })
-        .then(done);
+    it('exists returns true if document exists', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.exists).toBe(true);
     });
 
-    it('exists returns false if document does not exists', done => {
-      geocollection
-        .doc('loc0')
-        .get()
-        .then(snapshot => {
-          expect(snapshot.exists).to.be.false;
-        })
-        .then(done);
+    it('exists returns false if document does not exists', async () => {
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.exists).toBe(false);
     });
   });
 
   describe('id:', () => {
-    it('id will be a sting', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.id).to.be.string;
-        })
-        .then(done);
+    it('id will be a sting', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(typeof snapshot.id).toBe('string');
     });
 
-    it('id returned matches id of doc', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.id).to.equal('loc0');
-        })
-        .then(done);
+    it('id returned matches id of doc', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.id).toBe('loc0');
     });
   });
 
   describe('ref:', () => {
-    it('ref returns a GeoDocumentReference', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.ref).to.be.instanceOf(GeoDocumentReference);
-        })
-        .then(done);
+    it('ref returns a GeoDocumentReference', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.ref).toBeInstanceOf(GeoDocumentReference);
     });
 
-    it('ref returns a GeoDocumentReference of the selected document', done => {
-      let geoQuerySnapshot: any;
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => (geoQuerySnapshot = snapshot))
-        .then(() => collection.doc('loc0').get())
-        .then(snapshot => {
-          expect(geoQuerySnapshot.ref.isEqual(snapshot.ref)).to.be.true;
-        })
-        .then(done);
+    it('ref returns a GeoDocumentReference of the selected document', async () => {
+      await stubDatabase();
+      const geoQuerySnapshot = await geocollection.doc('loc0').get();
+      const snapshot = await collection.doc('loc0').get();
+      expect(geoQuerySnapshot.ref.isEqual(snapshot.ref)).toBe(true);
     });
   });
 
   describe('data():', () => {
-    it('data() returns document', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.data()).to.deep.equal(validGeoDocumentData()[0]);
-        })
-        .then(done);
+    it('data() returns document', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.data()).toEqual(validGeoDocumentData()[0]);
     });
 
-    it('data() returns document when given SnapshotOptions', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.data({serverTimestamps: 'estimate'})).to.deep.equal(
-            validGeoDocumentData()[0]
-          );
-        })
-        .then(done);
+    it('data() returns document when given SnapshotOptions', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.data({serverTimestamps: 'estimate'})).toEqual(
+        validGeoDocumentData()[0],
+      );
     });
 
-    it('data() does not throw error when given SnapshotOptions', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(() =>
-            snapshot.data({serverTimestamps: 'estimate'})
-          ).to.not.throw();
-        })
-        .then(done);
+    it('data() does not throw error when given SnapshotOptions', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(() => snapshot.data({serverTimestamps: 'estimate'})).not.toThrow();
     });
   });
 
   describe('get():', () => {
-    it('get() returns field of document', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
-            property => {
-              expect(snapshot.get(property)).to.deep.equal(
-                validGeoDocumentData()[0][property]
-              );
-            }
+    it('get() returns field of document', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
+        property => {
+          expect(snapshot.get(property)).toEqual(
+            validGeoDocumentData()[0][property],
           );
-        })
-        .then(done);
+        },
+      );
     });
 
-    it('get() returns field of document when given SnapshotOptions', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
-            property => {
-              expect(
-                snapshot.get(property, {serverTimestamps: 'estimate'})
-              ).to.deep.equal(validGeoDocumentData()[0][property]);
-            }
-          );
-        })
-        .then(done);
+    it('get() returns field of document when given SnapshotOptions', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
+        property => {
+          expect(
+            snapshot.get(property, {serverTimestamps: 'estimate'}),
+          ).toEqual(validGeoDocumentData()[0][property]);
+        },
+      );
     });
 
-    it('get() does not throw error when given SnapshotOptions', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
-            property => {
-              expect(() =>
-                snapshot.get(property, {serverTimestamps: 'estimate'})
-              ).to.not.throw();
-            }
-          );
-        })
-        .then(done);
+    it('get() does not throw error when given SnapshotOptions', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      Object.getOwnPropertyNames(validGeoDocumentData()[0]).forEach(
+        property => {
+          expect(() =>
+            snapshot.get(property, {serverTimestamps: 'estimate'}),
+          ).not.toThrow();
+        },
+      );
     });
   });
 
   describe('isEqual:', () => {
-    it('isEqual() returns true when given corresponding DocumentSnapshot', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.isEqual(snapshot['_snapshot'])).to.be.true;
-        })
-        .then(done);
+    it('isEqual() returns true when given corresponding DocumentSnapshot', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.isEqual(snapshot['_snapshot'])).toBe(true);
     });
 
-    it('isEqual() returns true when given same GeoDocumentSnapshot', done => {
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => {
-          expect(snapshot.isEqual(snapshot)).to.be.true;
-        })
-        .then(done);
+    it('isEqual() returns true when given same GeoDocumentSnapshot', async () => {
+      await stubDatabase();
+      const snapshot = await geocollection.doc('loc0').get();
+      expect(snapshot.isEqual(snapshot)).toBe(true);
     });
 
-    it('isEqual() returns false when given non-corresponding DocumentSnapshot', done => {
-      let snapshotDoc0: any;
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => (snapshotDoc0 = snapshot))
-        .then(() => collection.doc('loc1').get())
-        .then(snapshot => {
-          expect(snapshotDoc0.isEqual(snapshot)).to.be.false;
-        })
-        .then(done);
+    it('isEqual() returns false when given non-corresponding DocumentSnapshot', async () => {
+      await stubDatabase();
+      const snapshotDoc0 = await geocollection.doc('loc0').get();
+      const snapshot = await collection.doc('loc1').get();
+      expect(snapshotDoc0.isEqual(snapshot)).toBe(false);
     });
 
-    it('isEqual() returns false when given different GeoDocumentSnapshot', done => {
-      let snapshotDoc0: any;
-      stubDatabase()
-        .then(() => geocollection.doc('loc0').get())
-        .then(snapshot => (snapshotDoc0 = snapshot))
-        .then(() => geocollection.doc('loc1').get())
-        .then(snapshot => {
-          expect(snapshotDoc0.isEqual(snapshot)).to.be.false;
-        })
-        .then(done);
+    it('isEqual() returns false when given different GeoDocumentSnapshot', async () => {
+      await stubDatabase();
+      const snapshotDoc0 = await geocollection.doc('loc0').get();
+      const snapshot = await geocollection.doc('loc1').get();
+      expect(snapshotDoc0.isEqual(snapshot)).toBe(false);
     });
   });
 });

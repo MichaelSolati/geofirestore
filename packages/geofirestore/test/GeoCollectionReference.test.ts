@@ -1,6 +1,7 @@
-import * as chai from 'chai';
-import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
+
+import firebase from 'firebase/compat/app';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
 import {GeoCollectionReference} from '../src/GeoCollectionReference';
 import {GeoDocumentReference} from '../src/GeoDocumentReference';
@@ -10,31 +11,27 @@ import {
   firestore,
   geocollection,
   invalidFirestores,
+  invalidGeoFirestoreDocuments,
   invalidObjects,
   testCollectionName,
   validDocumentData,
   wait,
-  invalidGeoFirestoreDocuments,
 } from './common';
 
-const expect = chai.expect;
-
 describe('GeoCollectionReference Tests:', () => {
-  // Reset the Firestore before each test
-  beforeEach(done => {
-    beforeEachHelper(done);
+  beforeEach(async () => {
+    await beforeEachHelper();
   });
 
-  afterEach(done => {
-    afterEachHelper(done);
+  afterEach(async () => {
+    await afterEachHelper();
   });
 
   describe('Constructor:', () => {
     it('Constructor throws errors given invalid Firestore CollectionReference', () => {
       invalidFirestores.forEach(invalidFirestore => {
-        expect(() => new GeoCollectionReference(invalidFirestore)).to.throw(
-          null,
-          'Query must be an instance of a Firestore Query'
+        expect(() => new GeoCollectionReference(invalidFirestore)).toThrow(
+          'Query must be an instance of a Firestore Query',
         );
       });
     });
@@ -42,8 +39,8 @@ describe('GeoCollectionReference Tests:', () => {
     it('Constructor does not throw errors given valid Firestore CollectionReference', () => {
       expect(
         () =>
-          new GeoCollectionReference(firestore.collection(testCollectionName))
-      ).not.to.throw();
+          new GeoCollectionReference(firestore.collection(testCollectionName)),
+      ).not.toThrow();
     });
 
     it('Constructor does not throw errors given valid Firestore CollectionReference and custom key', () => {
@@ -51,174 +48,141 @@ describe('GeoCollectionReference Tests:', () => {
         () =>
           new GeoCollectionReference(
             firestore.collection(testCollectionName),
-            'geopoint'
-          )
-      ).not.to.throw();
+            'geopoint',
+          ),
+      ).not.toThrow();
     });
   });
 
   describe('native:', () => {
     it('native will return the native Firestore CollectionReference instance', () => {
-      const collection = firestore.collection(testCollectionName);
-      const geoCollection = new GeoCollectionReference(collection);
-      expect(geoCollection.native).to.equal(collection);
+      const col = firestore.collection(testCollectionName);
+      const geoCollection = new GeoCollectionReference(col);
+      expect(geoCollection.native).toBe(col);
     });
   });
 
   describe('id:', () => {
     it('id will the identifier of a Firestore CollectionReference', () => {
-      expect(geocollection.id).to.equal(geocollection['_collection'].id);
+      expect(geocollection.id).toBe(geocollection['_collection'].id);
     });
 
     it('id will be a sting', () => {
-      expect(geocollection.id).to.be.string;
+      expect(typeof geocollection.id).toBe('string');
     });
   });
 
   describe('parent:', () => {
     it('parent will return null if not a subcollection in a document', () => {
-      expect(geocollection.parent).to.be.null;
+      expect(geocollection.parent).toBeNull();
     });
 
-    it('parent will return a GeoDocumentReference if a subcollection in a document', () => {
-      return geocollection
-        .add({coordinates: new firebase.firestore.GeoPoint(0, 0)})
-        .then(doc => {
-          const subCollection = doc.collection('subcollection');
-          expect(subCollection.parent).to.be.instanceOf(GeoDocumentReference);
-          expect(subCollection.parent.isEqual(doc)).to.be.true;
-        });
+    it('parent will return a GeoDocumentReference if a subcollection in a document', async () => {
+      const doc = await geocollection.add({
+        coordinates: new firebase.firestore.GeoPoint(0, 0),
+      });
+      const subCollection = doc.collection('subcollection');
+      expect(subCollection.parent).toBeInstanceOf(GeoDocumentReference);
+      expect(subCollection.parent.isEqual(doc)).toBe(true);
     });
   });
 
   describe('path:', () => {
     it('path will return path relative to the root of the database', () => {
-      expect(geocollection.path).to.equal(testCollectionName);
+      expect(geocollection.path).toBe(testCollectionName);
     });
   });
 
   describe('add():', () => {
-    it('add() does not throw an error when given a valid object', () => {
-      validDocumentData().forEach(doc => {
-        expect(() => geocollection.add(doc)).to.not.throw();
-      });
+    it('add() does not throw an error when given a valid object', async () => {
+      for (const doc of validDocumentData()) {
+        await expect(geocollection.add(doc)).resolves.toBeInstanceOf(
+          GeoDocumentReference,
+        );
+      }
     });
 
     it('add() does throw an error when given an invalid object', () => {
       invalidGeoFirestoreDocuments.forEach(doc => {
-        expect(() => geocollection.add(doc)).to.throw();
+        expect(() => geocollection.add(doc)).toThrow();
       });
     });
 
-    it('add() adds a new object to collection', () => {
-      return geocollection
-        .add({coordinates: new firebase.firestore.GeoPoint(0, 0)})
-        .then(d1 => {
-          return wait(100).then(() => {
-            return geocollection
-              .doc(d1.id)
-              .get()
-              .then(d2 => {
-                expect(d2.exists).to.be.true;
-              });
-          });
-        });
+    it('add() adds a new object to collection', async () => {
+      const d1 = await geocollection.add({
+        coordinates: new firebase.firestore.GeoPoint(0, 0),
+      });
+      await wait(100);
+      const d2 = await geocollection.doc(d1.id).get();
+      expect(d2.exists).toBe(true);
     });
 
     it('add() does throw an error when given a non object', () => {
       invalidObjects.forEach(invalidObject => {
-        expect(() => geocollection.add(invalidObject)).to.throw();
+        expect(() => geocollection.add(invalidObject)).toThrow();
       });
     });
 
-    it('add() adds a new object with a custom key defined by the collection', () => {
+    it('add() adds a new object with a custom key defined by the collection', async () => {
       const geocollectionWithKey = new GeoCollectionReference(
         geocollection.native,
-        'geopoint'
+        'geopoint',
       );
-      return geocollectionWithKey
-        .add({geopoint: new firebase.firestore.GeoPoint(0, 0)})
-        .then(d1 => {
-          return wait(100).then(() => {
-            return geocollectionWithKey
-              .doc(d1.id)
-              .get()
-              .then(d2 => {
-                expect(d2.exists).to.be.true;
-              });
-          });
-        });
+      const d1 = await geocollectionWithKey.add({
+        geopoint: new firebase.firestore.GeoPoint(0, 0),
+      });
+      await wait(100);
+      const d2 = await geocollectionWithKey.doc(d1.id).get();
+      expect(d2.exists).toBe(true);
     });
 
-    it('add() adds a new object using the custom key used during add with a custom key defined by the collection', () => {
+    it('add() adds a new object using the custom key used during add with a custom key defined by the collection', async () => {
       const geocollectionWithKey = new GeoCollectionReference(
         geocollection.native,
-        'geopoint'
+        'geopoint',
       );
-      return geocollectionWithKey
-        .add({location: new firebase.firestore.GeoPoint(0, 0)}, 'location')
-        .then(d1 => {
-          return wait(100).then(() => {
-            return geocollectionWithKey
-              .doc(d1.id)
-              .get()
-              .then(d2 => {
-                expect(d2.exists).to.be.true;
-              });
-          });
-        });
+      const d1 = await geocollectionWithKey.add(
+        {location: new firebase.firestore.GeoPoint(0, 0)},
+        'location',
+      );
+      await wait(100);
+      const d2 = await geocollectionWithKey.doc(d1.id).get();
+      expect(d2.exists).toBe(true);
     });
 
-    it('add() adds a new object with a custom key', () => {
-      return geocollection
-        .add({geopoint: new firebase.firestore.GeoPoint(0, 0)}, 'geopoint')
-        .then(d1 => {
-          return wait(100).then(() => {
-            return geocollection
-              .doc(d1.id)
-              .get()
-              .then(d2 => {
-                expect(d2.exists).to.be.true;
-              });
-          });
-        });
+    it('add() adds a new object with a custom key', async () => {
+      const d1 = await geocollection.add(
+        {geopoint: new firebase.firestore.GeoPoint(0, 0)},
+        'geopoint',
+      );
+      await wait(100);
+      const d2 = await geocollection.doc(d1.id).get();
+      expect(d2.exists).toBe(true);
     });
 
-    it('add() adds a new object with an embedded custom key', () => {
-      return geocollection
-        .add(
-          {geopoint: {coordinates: new firebase.firestore.GeoPoint(0, 0)}},
-          'geopoint.coordinates'
-        )
-        .then(d1 => {
-          return wait(100).then(() => {
-            return geocollection
-              .doc(d1.id)
-              .get()
-              .then(d2 => {
-                expect(d2.exists).to.be.true;
-              });
-          });
-        });
+    it('add() adds a new object with an embedded custom key', async () => {
+      const d1 = await geocollection.add(
+        {geopoint: {coordinates: new firebase.firestore.GeoPoint(0, 0)}},
+        'geopoint.coordinates',
+      );
+      await wait(100);
+      const d2 = await geocollection.doc(d1.id).get();
+      expect(d2.exists).toBe(true);
     });
   });
 
   describe('doc():', () => {
     it('doc() will auto generate an ID if no path is passed', () => {
       const ref = geocollection.doc();
-      // Auto IDs are 20 characters long
-      expect(ref.id.length).to.equal(20);
+      expect(ref.id.length).toBe(20);
     });
 
-    it('doc() will return a GeoDocumentReference when a path is passed', () => {
-      return geocollection
-        .add({coordinates: new firebase.firestore.GeoPoint(0, 0)})
-        .then(doc => {
-          expect(geocollection.doc(doc.id)).to.be.instanceOf(
-            GeoDocumentReference
-          );
-          expect(geocollection.doc(doc.id).isEqual(doc)).to.be.true;
-        });
+    it('doc() will return a GeoDocumentReference when a path is passed', async () => {
+      const doc = await geocollection.add({
+        coordinates: new firebase.firestore.GeoPoint(0, 0),
+      });
+      expect(geocollection.doc(doc.id)).toBeInstanceOf(GeoDocumentReference);
+      expect(geocollection.doc(doc.id).isEqual(doc)).toBe(true);
     });
   });
 });

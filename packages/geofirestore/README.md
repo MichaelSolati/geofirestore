@@ -2,10 +2,9 @@
 
 [![npm](https://img.shields.io/npm/v/geofirestore)](https://www.npmjs.com/package/geofirestore)
 [![npm bundle size](https://img.shields.io/bundlephobia/minzip/geofirestore)](https://bundlephobia.com/result?p=geofirestore)
-[![Release CI](https://github.com/MichaelSolati/geofirestore-js/workflows/Release%20CI/badge.svg)](https://github.com/MichaelSolati/geofirestore-js/actions?query=workflow%3A%22Release+CI%22)
-[![Coveralls github](https://img.shields.io/coveralls/github/MichaelSolati/geofirestore-js)](https://coveralls.io/github/MichaelSolati/geofirestore-js)
-[![GitHub stars](https://img.shields.io/github/stars/MichaelSolati/geofirestore-js)](https://github.com/MichaelSolati/geofirestore-js/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/MichaelSolati/geofirestore-js)](https://github.com/MichaelSolati/geofirestore-js/network/members)
+[![CI](https://github.com/MichaelSolati/geofirestore/actions/workflows/ci.yml/badge.svg)](https://github.com/MichaelSolati/geofirestore/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/MichaelSolati/geofirestore)](https://github.com/MichaelSolati/geofirestore/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/MichaelSolati/geofirestore)](https://github.com/MichaelSolati/geofirestore/network/members)
 
 Full documentation is available at [https://geofirestore.com](https://geofirestore.com).
 
@@ -55,7 +54,7 @@ Assume you are building an app to rate bars and you store all information for a 
 
 ### Examples
 
-You can find a full list of our demos and view the code for each of them in the [examples directory](examples/) of this repository. The examples cover some of the common use cases for GeoFirestore.
+You can find a full list of our demos and view the code for each of them in the [examples directory](https://github.com/MichaelSolati/geofirestore/tree/main/examples) of this repository. The examples cover some of the common use cases for GeoFirestore.
 
 ## Documentation
 
@@ -146,4 +145,4 @@ The `limit` filtering method is exposed through GeoFirestore, however there are 
 
 ## Contributing
 
-All code should pass tests, as well as be well documented. Please open PRs into the `dev` branch. [Please also see the Commit Message Guidelines](CONTRIBUTING.md) for how commit messages should be structured.
+All code should pass tests, as well as be well documented. [See the Commit Message Guidelines](https://github.com/MichaelSolati/geofirestore/blob/main/CONTRIBUTING.md) for how commit messages should be structured.

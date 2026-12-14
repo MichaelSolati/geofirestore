@@ -1,7 +1,8 @@
-import * as chai from 'chai';
+import 'firebase/compat/firestore';
+
 import firebase from 'firebase/compat/app';
 import {hash as geohash} from 'geokit';
-import 'firebase/firestore';
+import {describe, expect, it} from 'vitest';
 
 import {
   boundingBoxBits,
@@ -15,61 +16,61 @@ import {
   toGeoPoint,
   wrapLongitude,
 } from '../src/utils';
-
 import {invalidLocations, validGeoDocumentData, validLocations} from './common';
 
-const expect = chai.expect;
+function expectCloseTo(actual: number, expected: number, delta: number): void {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(delta);
+}
 
 describe('Utils Tests:', () => {
   describe('Bounding box bits:', () => {
     it('boundingBoxBits() must return correct number of bits', () => {
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(35, 0), 1000)
-      ).to.be.equal(28);
+        boundingBoxBits(new firebase.firestore.GeoPoint(35, 0), 1000),
+      ).toBe(28);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(35.645, 0), 1000)
-      ).to.be.equal(27);
+        boundingBoxBits(new firebase.firestore.GeoPoint(35.645, 0), 1000),
+      ).toBe(27);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(36, 0), 1000)
-      ).to.be.equal(27);
+        boundingBoxBits(new firebase.firestore.GeoPoint(36, 0), 1000),
+      ).toBe(27);
+      expect(boundingBoxBits(new firebase.firestore.GeoPoint(0, 0), 1000)).toBe(
+        28,
+      );
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(0, 0), 1000)
-      ).to.be.equal(28);
+        boundingBoxBits(new firebase.firestore.GeoPoint(0, -180), 1000),
+      ).toBe(28);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(0, -180), 1000)
-      ).to.be.equal(28);
+        boundingBoxBits(new firebase.firestore.GeoPoint(0, 180), 1000),
+      ).toBe(28);
+      expect(boundingBoxBits(new firebase.firestore.GeoPoint(0, 0), 8000)).toBe(
+        22,
+      );
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(0, 180), 1000)
-      ).to.be.equal(28);
+        boundingBoxBits(new firebase.firestore.GeoPoint(45, 0), 1000),
+      ).toBe(27);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(0, 0), 8000)
-      ).to.be.equal(22);
+        boundingBoxBits(new firebase.firestore.GeoPoint(75, 0), 1000),
+      ).toBe(25);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(45, 0), 1000)
-      ).to.be.equal(27);
+        boundingBoxBits(new firebase.firestore.GeoPoint(75, 0), 2000),
+      ).toBe(23);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(75, 0), 1000)
-      ).to.be.equal(25);
+        boundingBoxBits(new firebase.firestore.GeoPoint(90, 0), 1000),
+      ).toBe(1);
       expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(75, 0), 2000)
-      ).to.be.equal(23);
-      expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(90, 0), 1000)
-      ).to.be.equal(1);
-      expect(
-        boundingBoxBits(new firebase.firestore.GeoPoint(90, 0), 2000)
-      ).to.be.equal(1);
+        boundingBoxBits(new firebase.firestore.GeoPoint(90, 0), 2000),
+      ).toBe(1);
     });
   });
 
   describe('Bounding box coordinates:', () => {
     it('boundingBoxCoordinates() must return correct set of coordinates', () => {
-      expect(
-        boundingBoxCoordinates(
-          new firebase.firestore.GeoPoint(41.3083, -72.9279),
-          1000
-        )
-      ).to.have.deep.members([
+      const result = boundingBoxCoordinates(
+        new firebase.firestore.GeoPoint(41.3083, -72.9279),
+        1000,
+      );
+      const expected = [
         toGeoPoint(41.3083, -72.9279),
         toGeoPoint(41.3083, -72.93984310002693),
         toGeoPoint(41.3083, -72.91595689997305),
@@ -79,66 +80,86 @@ describe('Utils Tests:', () => {
         toGeoPoint(41.299256282670434, -72.9279),
         toGeoPoint(41.299256282670434, -72.93984310002693),
         toGeoPoint(41.299256282670434, -72.91595689997305),
-      ]);
+      ];
+      expect(result).toHaveLength(expected.length);
+      expect(result).toEqual(expect.arrayContaining(expected));
     });
   });
 
   describe('Calculate distance:', () => {
     it('calculateDistance() calculates the distance between locations', () => {
-      expect(
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(90, 180),
-          new firebase.firestore.GeoPoint(90, 180)
-        )
-      ).to.be.closeTo(0, 0);
-      expect(
+          new firebase.firestore.GeoPoint(90, 180),
+        ),
+        0,
+        0,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(-90, -180),
-          new firebase.firestore.GeoPoint(90, 180)
-        )
-      ).to.be.closeTo(20015, 1);
-      expect(
+          new firebase.firestore.GeoPoint(90, 180),
+        ),
+        20015,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(-90, -180),
-          new firebase.firestore.GeoPoint(-90, 180)
-        )
-      ).to.be.closeTo(0, 1);
-      expect(
+          new firebase.firestore.GeoPoint(-90, 180),
+        ),
+        0,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(-90, -180),
-          new firebase.firestore.GeoPoint(90, -180)
-        )
-      ).to.be.closeTo(20015, 1);
-      expect(
+          new firebase.firestore.GeoPoint(90, -180),
+        ),
+        20015,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(37.7853074, -122.4054274),
-          new firebase.firestore.GeoPoint(78.216667, 15.55)
-        )
-      ).to.be.closeTo(6818, 1);
-      expect(
+          new firebase.firestore.GeoPoint(78.216667, 15.55),
+        ),
+        6818,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(38.98719, -77.250783),
-          new firebase.firestore.GeoPoint(29.3760648, 47.9818853)
-        )
-      ).to.be.closeTo(10531, 1);
-      expect(
+          new firebase.firestore.GeoPoint(29.3760648, 47.9818853),
+        ),
+        10531,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(38.98719, -77.250783),
-          new firebase.firestore.GeoPoint(-54.933333, -67.616667)
-        )
-      ).to.be.closeTo(10484, 1);
-      expect(
+          new firebase.firestore.GeoPoint(-54.933333, -67.616667),
+        ),
+        10484,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(29.3760648, 47.9818853),
-          new firebase.firestore.GeoPoint(-54.933333, -67.616667)
-        )
-      ).to.be.closeTo(14250, 1);
-      expect(
+          new firebase.firestore.GeoPoint(-54.933333, -67.616667),
+        ),
+        14250,
+        1,
+      );
+      expectCloseTo(
         calculateDistance(
           new firebase.firestore.GeoPoint(-54.933333, -67.616667),
-          new firebase.firestore.GeoPoint(-54, -67)
-        )
-      ).to.be.closeTo(111, 1);
+          new firebase.firestore.GeoPoint(-54, -67),
+        ),
+        111,
+        1,
+      );
     });
 
     it('calculateDistance() does not throw errors given valid locations', () => {
@@ -146,26 +167,26 @@ describe('Utils Tests:', () => {
         expect(() =>
           calculateDistance(
             validLocation,
-            new firebase.firestore.GeoPoint(0, 0)
-          )
-        ).not.to.throw();
+            new firebase.firestore.GeoPoint(0, 0),
+          ),
+        ).not.toThrow();
         expect(() =>
           calculateDistance(
             new firebase.firestore.GeoPoint(0, 0),
-            validLocation
-          )
-        ).not.to.throw();
+            validLocation,
+          ),
+        ).not.toThrow();
       });
     });
 
     it('calculateDistance() throws errors given invalid locations', () => {
       invalidLocations().forEach(invalidLocation => {
         expect(() =>
-          calculateDistance(invalidLocation, [0, 0] as any)
-        ).to.throw();
+          calculateDistance(invalidLocation, [0, 0] as any),
+        ).toThrow();
         expect(() =>
-          calculateDistance([0, 0] as any, invalidLocation)
-        ).to.throw();
+          calculateDistance([0, 0] as any, invalidLocation),
+        ).toThrow();
       });
     });
   });
@@ -174,8 +195,8 @@ describe('Utils Tests:', () => {
     it('decodeGeoQueryDocumentSnapshotData() returns decoded document with no distance given valid data and no center', () => {
       validGeoDocumentData().forEach(doc => {
         const decoded = decodeGeoQueryDocumentSnapshotData(doc);
-        expect(decoded.data()).to.deep.equal(doc);
-        expect(decoded.distance).to.equal(null);
+        expect(decoded.data()).toEqual(doc);
+        expect(decoded.distance).toBe(null);
       });
     });
 
@@ -184,44 +205,44 @@ describe('Utils Tests:', () => {
         const center = new firebase.firestore.GeoPoint(0, 0);
         const decoded = decodeGeoQueryDocumentSnapshotData(doc, center);
         const distance = calculateDistance(doc.g.geopoint, center);
-        expect(decoded.data()).to.deep.equal(doc);
-        expect(decoded.distance).to.be.equal(distance);
+        expect(decoded.data()).toEqual(doc);
+        expect(decoded.distance).toBe(distance);
       });
     });
 
     it('decodeGeoQueryDocumentSnapshotData() returns original document and no distance given invalid data and no center', () => {
       validGeoDocumentData().forEach(doc => {
         const decoded = decodeGeoQueryDocumentSnapshotData(doc);
-        expect(decoded.data()).to.deep.equal(doc);
-        expect(decoded.distance).to.equal(null);
+        expect(decoded.data()).toEqual(doc);
+        expect(decoded.distance).toBe(null);
       });
     });
   });
 
   describe('Degrees to radians:', () => {
     it('degreesToRadians() converts degrees to radians', () => {
-      expect(degreesToRadians(0)).to.be.closeTo(0, 0);
-      expect(degreesToRadians(45)).to.be.closeTo(0.7854, 4);
-      expect(degreesToRadians(90)).to.be.closeTo(1.5708, 4);
-      expect(degreesToRadians(135)).to.be.closeTo(2.3562, 4);
-      expect(degreesToRadians(180)).to.be.closeTo(3.1416, 4);
-      expect(degreesToRadians(225)).to.be.closeTo(3.927, 4);
-      expect(degreesToRadians(270)).to.be.closeTo(4.7124, 4);
-      expect(degreesToRadians(315)).to.be.closeTo(5.4978, 4);
-      expect(degreesToRadians(360)).to.be.closeTo(6.2832, 4);
-      expect(degreesToRadians(-45)).to.be.closeTo(-0.7854, 4);
-      expect(degreesToRadians(-90)).to.be.closeTo(-1.5708, 4);
+      expectCloseTo(degreesToRadians(0), 0, 0);
+      expectCloseTo(degreesToRadians(45), 0.7854, 4);
+      expectCloseTo(degreesToRadians(90), 1.5708, 4);
+      expectCloseTo(degreesToRadians(135), 2.3562, 4);
+      expectCloseTo(degreesToRadians(180), 3.1416, 4);
+      expectCloseTo(degreesToRadians(225), 3.927, 4);
+      expectCloseTo(degreesToRadians(270), 4.7124, 4);
+      expectCloseTo(degreesToRadians(315), 5.4978, 4);
+      expectCloseTo(degreesToRadians(360), 6.2832, 4);
+      expectCloseTo(degreesToRadians(-45), -0.7854, 4);
+      expectCloseTo(degreesToRadians(-90), -1.5708, 4);
     });
 
     it('degreesToRadians() throws errors given invalid inputs', () => {
-      expect(() => degreesToRadians('' as any)).to.throw();
-      expect(() => degreesToRadians('a' as any)).to.throw();
-      expect(() => degreesToRadians(true as any)).to.throw();
-      expect(() => degreesToRadians(false as any)).to.throw();
-      expect(() => degreesToRadians([1] as any)).to.throw();
-      expect(() => degreesToRadians({} as any)).to.throw();
-      expect(() => degreesToRadians(null)).to.throw();
-      expect(() => degreesToRadians(undefined)).to.throw();
+      expect(() => degreesToRadians('' as any)).toThrow();
+      expect(() => degreesToRadians('a' as any)).toThrow();
+      expect(() => degreesToRadians(true as any)).toThrow();
+      expect(() => degreesToRadians(false as any)).toThrow();
+      expect(() => degreesToRadians([1] as any)).toThrow();
+      expect(() => degreesToRadians({} as any)).toThrow();
+      expect(() => degreesToRadians(null)).toThrow();
+      expect(() => degreesToRadians(undefined)).toThrow();
     });
   });
 
@@ -229,8 +250,8 @@ describe('Utils Tests:', () => {
     it('toGeoPoint() does not throw errors given valid coordinates', () => {
       validLocations().forEach(validLocation => {
         expect(() =>
-          toGeoPoint(validLocation.latitude, validLocation.latitude)
-        ).not.to.throw();
+          toGeoPoint(validLocation.latitude, validLocation.latitude),
+        ).not.toThrow();
       });
     });
 
@@ -239,64 +260,61 @@ describe('Utils Tests:', () => {
         expect(() =>
           toGeoPoint(
             invalidLocation.latitude || 900,
-            invalidLocation.latitude || 900
-          )
-        ).to.throw();
+            invalidLocation.latitude || 900,
+          ),
+        ).toThrow();
       });
     });
   });
 
   describe('Coordinate calculations:', () => {
     it('metersToLongtitudeDegrees calculates correctly', () => {
-      expect(metersToLongitudeDegrees(1000, 0)).to.be.closeTo(0.008983, 5);
-      expect(metersToLongitudeDegrees(111320, 0)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(107550, 15)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(96486, 30)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(78847, 45)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(55800, 60)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(28902, 75)).to.be.closeTo(1, 5);
-      expect(metersToLongitudeDegrees(0, 90)).to.be.closeTo(0, 5);
-      expect(metersToLongitudeDegrees(1000, 90)).to.be.closeTo(360, 5);
-      expect(metersToLongitudeDegrees(1000, 89.9999)).to.be.closeTo(360, 5);
-      expect(metersToLongitudeDegrees(1000, 89.995)).to.be.closeTo(
-        102.594208,
-        5
-      );
+      expectCloseTo(metersToLongitudeDegrees(1000, 0), 0.008983, 5);
+      expectCloseTo(metersToLongitudeDegrees(111320, 0), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(107550, 15), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(96486, 30), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(78847, 45), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(55800, 60), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(28902, 75), 1, 5);
+      expectCloseTo(metersToLongitudeDegrees(0, 90), 0, 5);
+      expectCloseTo(metersToLongitudeDegrees(1000, 90), 360, 5);
+      expectCloseTo(metersToLongitudeDegrees(1000, 89.9999), 360, 5);
+      expectCloseTo(metersToLongitudeDegrees(1000, 89.995), 102.594208, 5);
     });
 
     it('wrapLongitude wraps correctly', () => {
-      expect(wrapLongitude(0)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(180)).to.be.closeTo(180, 6);
-      expect(wrapLongitude(-180)).to.be.closeTo(-180, 6);
-      expect(wrapLongitude(182)).to.be.closeTo(-178, 6);
-      expect(wrapLongitude(270)).to.be.closeTo(-90, 6);
-      expect(wrapLongitude(360)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(540)).to.be.closeTo(-180, 6);
-      expect(wrapLongitude(630)).to.be.closeTo(-90, 6);
-      expect(wrapLongitude(720)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(810)).to.be.closeTo(90, 6);
-      expect(wrapLongitude(-360)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(-182)).to.be.closeTo(178, 6);
-      expect(wrapLongitude(-270)).to.be.closeTo(90, 6);
-      expect(wrapLongitude(-360)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(-450)).to.be.closeTo(-90, 6);
-      expect(wrapLongitude(-540)).to.be.closeTo(180, 6);
-      expect(wrapLongitude(-630)).to.be.closeTo(90, 6);
-      expect(wrapLongitude(1080)).to.be.closeTo(0, 6);
-      expect(wrapLongitude(-1080)).to.be.closeTo(0, 6);
+      expectCloseTo(wrapLongitude(0), 0, 6);
+      expectCloseTo(wrapLongitude(180), 180, 6);
+      expectCloseTo(wrapLongitude(-180), -180, 6);
+      expectCloseTo(wrapLongitude(182), -178, 6);
+      expectCloseTo(wrapLongitude(270), -90, 6);
+      expectCloseTo(wrapLongitude(360), 0, 6);
+      expectCloseTo(wrapLongitude(540), -180, 6);
+      expectCloseTo(wrapLongitude(630), -90, 6);
+      expectCloseTo(wrapLongitude(720), 0, 6);
+      expectCloseTo(wrapLongitude(810), 90, 6);
+      expectCloseTo(wrapLongitude(-360), 0, 6);
+      expectCloseTo(wrapLongitude(-182), 178, 6);
+      expectCloseTo(wrapLongitude(-270), 90, 6);
+      expectCloseTo(wrapLongitude(-360), 0, 6);
+      expectCloseTo(wrapLongitude(-450), -90, 6);
+      expectCloseTo(wrapLongitude(-540), 180, 6);
+      expectCloseTo(wrapLongitude(-630), 90, 6);
+      expectCloseTo(wrapLongitude(1080), 0, 6);
+      expectCloseTo(wrapLongitude(-1080), 0, 6);
     });
   });
 
   describe('Geohash queries:', () => {
     it('Geohash queries must be of the right size', () => {
-      expect(geohashQuery('64m9yn96mx', 6)).to.be.deep.equal(['60', '6h']);
-      expect(geohashQuery('64m9yn96mx', 1)).to.be.deep.equal(['0', 'h']);
-      expect(geohashQuery('64m9yn96mx', 10)).to.be.deep.equal(['64', '65']);
-      expect(geohashQuery('6409yn96mx', 11)).to.be.deep.equal(['640', '64h']);
-      expect(geohashQuery('64m9yn96mx', 11)).to.be.deep.equal(['64h', '64~']);
-      expect(geohashQuery('6', 10)).to.be.deep.equal(['6', '6~']);
-      expect(geohashQuery('64z178', 12)).to.be.deep.equal(['64s', '64~']);
-      expect(geohashQuery('64z178', 15)).to.be.deep.equal(['64z', '64~']);
+      expect(geohashQuery('64m9yn96mx', 6)).toEqual(['60', '6h']);
+      expect(geohashQuery('64m9yn96mx', 1)).toEqual(['0', 'h']);
+      expect(geohashQuery('64m9yn96mx', 10)).toEqual(['64', '65']);
+      expect(geohashQuery('6409yn96mx', 11)).toEqual(['640', '64h']);
+      expect(geohashQuery('64m9yn96mx', 11)).toEqual(['64h', '64~']);
+      expect(geohashQuery('6', 10)).toEqual(['6', '6~']);
+      expect(geohashQuery('64z178', 12)).toEqual(['64s', '64~']);
+      expect(geohashQuery('64z178', 15)).toEqual(['64z', '64~']);
     });
 
     it('Queries from geohashQueries must contain points in circle', () => {
@@ -315,20 +333,20 @@ describe('Utils Tests:', () => {
         const degreeRadius = metersToLongitudeDegrees(radius, centerLat);
         const queries = geohashQueries(
           new firebase.firestore.GeoPoint(centerLat, centerLong),
-          radius
+          radius,
         );
         for (let j = 0; j < 1000; j++) {
           const pointLat = Math.max(
             -89.9,
-            Math.min(89.9, centerLat + Math.random() * degreeRadius)
+            Math.min(89.9, centerLat + Math.random() * degreeRadius),
           );
           const pointLong = wrapLongitude(
-            centerLong + Math.random() * degreeRadius
+            centerLong + Math.random() * degreeRadius,
           );
           if (
             calculateDistance(
               new firebase.firestore.GeoPoint(centerLat, centerLong),
-              new firebase.firestore.GeoPoint(pointLat, pointLong)
+              new firebase.firestore.GeoPoint(pointLat, pointLong),
             ) <
             radius / 1000
           ) {
@@ -338,9 +356,9 @@ describe('Utils Tests:', () => {
                 geohash({
                   lat: pointLat,
                   lng: pointLong,
-                })
-              )
-            ).to.be.equal(true);
+                }),
+              ),
+            ).toBe(true);
           }
         }
       }

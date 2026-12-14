@@ -145,8 +145,7 @@ export namespace GeoFirestoreTypes {
    * 'array-contains-any', and 'not-in'.
    */
   export type WhereFilterOp =
-    | firebase.firestore.WhereFilterOp
-    | cloudfirestore.WhereFilterOp;
+    firebase.firestore.WhereFilterOp | cloudfirestore.WhereFilterOp;
   export namespace web {
     /**
      * A `CollectionReference` object can be used for adding documents, getting

@@ -1,6 +1,6 @@
 import {distance as calcDistance, hash, validateHash} from 'geokit';
 
-import {validateLocation, validateGeoDocument} from './api/validate';
+import {validateGeoDocument, validateLocation} from './api/validate';
 import {GeoFirestoreTypes} from './definitions';
 
 // Characters used in location geohashes
@@ -43,7 +43,7 @@ export const METERS_PER_DEGREE_LATITUDE = 110574;
  */
 export function boundingBoxBits(
   coordinate: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  size: number
+  size: number,
 ): number {
   const latDeltaDegrees = size / METERS_PER_DEGREE_LATITUDE;
   const latitudeNorth = Math.min(90, coordinate.latitude + latDeltaDegrees);
@@ -57,7 +57,7 @@ export function boundingBoxBits(
     bitsLat,
     bitsLongNorth,
     bitsLongSouth,
-    MAXIMUM_BITS_PRECISION
+    MAXIMUM_BITS_PRECISION,
   );
 }
 
@@ -71,7 +71,7 @@ export function boundingBoxBits(
  */
 export function boundingBoxCoordinates(
   center: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  radius: number
+  radius: number,
 ): GeoFirestoreTypes.cloud.GeoPoint[] | GeoFirestoreTypes.web.GeoPoint[] {
   const latDegrees = radius / METERS_PER_DEGREE_LATITUDE;
   const latitudeNorth = Math.min(90, center.latitude + latDegrees);
@@ -101,14 +101,14 @@ export function boundingBoxCoordinates(
  */
 export function calculateDistance(
   location1: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  location2: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint
+  location2: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
 ): number {
   validateLocation(location1);
   validateLocation(location2);
 
   return calcDistance(
     {lat: location1.latitude, lng: location1.longitude},
-    {lat: location2.latitude, lng: location2.longitude}
+    {lat: location2.latitude, lng: location2.longitude},
   );
 }
 
@@ -121,7 +121,7 @@ export function calculateDistance(
  */
 export function decodeGeoQueryDocumentSnapshotData(
   data: GeoFirestoreTypes.GeoDocumentData,
-  center?: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint
+  center?: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint,
 ): {data: () => GeoFirestoreTypes.GeoDocumentData; distance: number} {
   if (validateGeoDocument(data, true)) {
     const distance = center ? calculateDistance(data.g.geopoint, center) : null;
@@ -155,7 +155,7 @@ export function degreesToRadians(degrees: number): number {
 export function findGeoPoint(
   document: GeoFirestoreTypes.DocumentData,
   customKey?: string,
-  flag = false
+  flag = false,
 ): GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint {
   customKey = customKey || CUSTOM_KEY;
   let error: string;
@@ -202,11 +202,11 @@ export function generateGeoQueryDocumentSnapshot(
   snapshot:
     | GeoFirestoreTypes.web.QueryDocumentSnapshot
     | GeoFirestoreTypes.cloud.QueryDocumentSnapshot,
-  center?: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint
+  center?: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint,
 ): GeoFirestoreTypes.QueryDocumentSnapshot {
   const decoded = decodeGeoQueryDocumentSnapshotData(
     snapshot.data() as GeoFirestoreTypes.GeoDocumentData,
-    center
+    center,
   );
   return {
     exists: snapshot.exists,
@@ -223,16 +223,16 @@ export function generateGeoQueryDocumentSnapshot(
  */
 export function generateQuery(
   query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
-  queryCriteria: GeoFirestoreTypes.QueryCriteria
+  queryCriteria: GeoFirestoreTypes.QueryCriteria,
 ): GeoFirestoreTypes.web.Query[] {
   // Get the list of geohashes to query
   let geohashesToQuery: string[] = geohashQueries(
     queryCriteria.center,
-    queryCriteria.radius * 1000
+    queryCriteria.radius * 1000,
   ).map(queryToString);
   // Filter out duplicate geohashes
   geohashesToQuery = geohashesToQuery.filter(
-    (geohash: string, i: number) => geohashesToQuery.indexOf(geohash) === i
+    (geohash: string, i: number) => geohashesToQuery.indexOf(geohash) === i,
   );
 
   return geohashesToQuery.map((toQueryStr: string) => {
@@ -256,14 +256,14 @@ export function generateQuery(
  */
 export function geohashQueries(
   center: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  radius: number
+  radius: number,
 ): string[][] {
   validateLocation(center);
   const queryBits = Math.max(1, boundingBoxBits(center, radius));
   const geohashPrecision = Math.ceil(queryBits / BITS_PER_CHAR);
   const coordinates:
-    | GeoFirestoreTypes.cloud.GeoPoint
-    | GeoFirestoreTypes.web.GeoPoint[] = boundingBoxCoordinates(center, radius);
+    GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint[] =
+    boundingBoxCoordinates(center, radius);
   const queries = coordinates.map(coordinate => {
     return geohashQuery(
       hash(
@@ -271,9 +271,9 @@ export function geohashQueries(
           lat: coordinate.latitude,
           lng: coordinate.longitude,
         },
-        geohashPrecision
+        geohashPrecision,
       ),
-      queryBits
+      queryBits,
     );
   });
   // remove duplicates
@@ -323,7 +323,7 @@ export function geohashQuery(geohash: string, bits: number): string[] {
 export function latitudeBitsForResolution(resolution: number): number {
   return Math.min(
     log2(EARTH_MERI_CIRCUMFERENCE / 2 / resolution),
-    MAXIMUM_BITS_PRECISION
+    MAXIMUM_BITS_PRECISION,
   );
 }
 
@@ -346,7 +346,7 @@ export function log2(x: number): number {
  */
 export function longitudeBitsForResolution(
   resolution: number,
-  latitude: number
+  latitude: number,
 ): number {
   const degs = metersToLongitudeDegrees(resolution, latitude);
   return Math.abs(degs) > 0.000001 ? Math.max(1, log2(360 / degs)) : 1;
@@ -361,7 +361,7 @@ export function longitudeBitsForResolution(
  */
 export function metersToLongitudeDegrees(
   distance: number,
-  latitude: number
+  latitude: number,
 ): number {
   const radians = degreesToRadians(latitude);
   const num = (Math.cos(radians) * EARTH_EQ_RADIUS * Math.PI) / 180;
@@ -384,7 +384,7 @@ export function stringToQuery(str: string): string[] {
   const decoded: string[] = str.split(':');
   if (decoded.length !== 2) {
     throw new Error(
-      'Invalid internal state! Not a valid geohash query: ' + str
+      'Invalid internal state! Not a valid geohash query: ' + str,
     );
   }
   return decoded;
@@ -412,13 +412,13 @@ export function queryToString(query: string[]): string {
  */
 export function toGeoPoint(
   latitude: number,
-  longitude: number
+  longitude: number,
 ): GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint {
   const fakeGeoPoint:
-    | GeoFirestoreTypes.cloud.GeoPoint
-    | GeoFirestoreTypes.web.GeoPoint = {latitude, longitude} as
-    | GeoFirestoreTypes.cloud.GeoPoint
-    | GeoFirestoreTypes.web.GeoPoint;
+    GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint = {
+    latitude,
+    longitude,
+  } as GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint;
   validateLocation(fakeGeoPoint);
   return fakeGeoPoint;
 }

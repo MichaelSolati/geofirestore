@@ -1,459 +1,288 @@
-import * as chai from 'chai';
 import firebase from 'firebase/compat/app';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
 import {GeoTransaction} from '../src';
 import {
   afterEachHelper,
   beforeEachHelper,
   collection,
-  // validDocumentData,
-  validGeoDocumentData,
   geocollection,
   geofirestore,
   invalidFirestores,
   stubDatabase,
+  validGeoDocumentData,
   wait,
 } from './common';
 
-const expect = chai.expect;
-
 describe('GeoTransaction Tests:', () => {
-  // Reset the Firestore before each test
-  beforeEach(done => {
-    beforeEachHelper(done);
+  beforeEach(async () => {
+    await beforeEachHelper();
   });
 
-  afterEach(done => {
-    afterEachHelper(done);
+  afterEach(async () => {
+    await afterEachHelper();
   });
 
   describe('Constructor:', () => {
     it('Constructor throws errors given invalid Firestore Transaction references', () => {
       invalidFirestores.forEach(invalid => {
-        expect(() => new GeoTransaction(invalid)).to.throw(
-          null,
-          'Transaction must be an instance of a Firestore Transaction'
+        expect(() => new GeoTransaction(invalid)).toThrow(
+          'Transaction must be an instance of a Firestore Transaction',
         );
       });
     });
 
-    it('Constructor does not throw errors given valid Firestore Transaction reference', () => {
-      expect(() =>
+    it('Constructor does not throw errors given valid Firestore Transaction reference', async () => {
+      await expect(
         geofirestore.runTransaction(transaction => {
           new GeoTransaction(transaction);
           return Promise.resolve(true);
-        })
-      ).not.to.throw();
+        }),
+      ).resolves.toBe(true);
     });
 
-    it('Constructor does not throw errors given valid Firestore Transaction reference and custom key', () => {
-      expect(() =>
+    it('Constructor does not throw errors given valid Firestore Transaction reference and custom key', async () => {
+      await expect(
         geofirestore.runTransaction(transaction => {
           new GeoTransaction(transaction, 'geopoint');
           return Promise.resolve(true);
-        })
-      ).not.to.throw();
+        }),
+      ).resolves.toBe(true);
     });
   });
 
   describe('native:', () => {
-    it('native will return the native Firestore Transaction instance', () => {
-      geofirestore.runTransaction(transaction => {
+    it('native will return the native Firestore Transaction instance', async () => {
+      await geofirestore.runTransaction(transaction => {
         const geotransaction = new GeoTransaction(transaction);
-        expect(geotransaction.native).to.equal(transaction);
+        expect(geotransaction.native).toBe(transaction);
         return Promise.resolve(true);
       });
     });
   });
 
   describe('delete():', () => {
-    it('delete() removes a document from a Firestore collection when given a GeoDocumentReference', () => {
+    it('delete() removes a document from a Firestore collection when given a GeoDocumentReference', async () => {
       const docRef = geocollection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              geotransaction.delete(docRef);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.false;
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        geotransaction.delete(docRef);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(false);
     });
 
-    it('delete() removes a document from a Firestore collection when given a DocumentReference', () => {
+    it('delete() removes a document from a Firestore collection when given a DocumentReference', async () => {
       const docRef = collection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              geotransaction.delete(docRef);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.false;
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        geotransaction.delete(docRef);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(false);
     });
   });
 
   describe('get():', () => {
-    it('get() reads a document from a Firestore collection when given a GeoDocumentReference', () => {
+    it('get() reads a document from a Firestore collection when given a GeoDocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const docRef = geocollection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore.runTransaction(transaction => {
-          const geotransaction = new GeoTransaction(transaction);
-          return geotransaction.get(docRef).then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc);
-            geotransaction.update(docRef, dummyDoc);
-          });
-        });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, dummyDoc);
       });
     });
 
-    it('get() reads a document from a Firestore collection when given a DocumentReference', () => {
+    it('get() reads a document from a Firestore collection when given a DocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const docRef = collection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore.runTransaction(transaction => {
-          const geotransaction = new GeoTransaction(transaction);
-          return geotransaction.get(docRef).then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc);
-            geotransaction.update(docRef, dummyDoc);
-          });
-        });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, dummyDoc);
       });
     });
   });
 
   describe('set():', () => {
-    it('set() writes to a document from a Firestore collection when given a GeoDocumentReference', () => {
+    it('set() writes to a document from a Firestore collection when given a GeoDocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const dummyDoc2 = validGeoDocumentData()[1];
       const docRef = geocollection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.set(docRef, dummyDoc2);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc2);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.set(docRef, dummyDoc2);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(true);
+      expect(doc.data()).toEqual(dummyDoc2);
     });
 
-    it('set() writes to a document from a Firestore collection when given a DocumentReference', () => {
+    it('set() writes to a document from a Firestore collection when given a DocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const dummyDoc2 = validGeoDocumentData()[1];
       const docRef = collection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.set(docRef, dummyDoc2);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc2);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.set(docRef, dummyDoc2);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(true);
+      expect(doc.data()).toEqual(dummyDoc2);
     });
-
-    /**
-     * @TODO Figure out why tests fail with emulator and fix.
-     */
-    // it('set() creates a new document if no document existed before', () => {
-    //   const dummyDoc = validGeoDocumentData()[0];
-    //   const docRef = geocollection.doc('loc0');
-    //   return geofirestore
-    //     .runTransaction(transaction => {
-    //       const geotransaction = new GeoTransaction(transaction);
-    //       return geotransaction.get(docRef).then(doc => {
-    //         expect(doc.exists).to.be.false;
-    //         geotransaction.set(docRef, dummyDoc);
-    //       });
-    //     })
-    //     .then(() => wait())
-    //     .then(() => docRef.get())
-    //     .then(doc => {
-    //       expect(doc.exists).to.be.true;
-    //       expect(doc.data()).to.deep.equal(dummyDoc);
-    //       return Promise.resolve(true);
-    //     });
-    // });
-
-    // it('set() writes document with a custom key', () => {
-    //   const docRef = geocollection.doc('loc0');
-    //   const dummyDoc = validDocumentData()[0];
-    //   dummyDoc.geopoint = dummyDoc.coordinates;
-    //   delete dummyDoc.coordinates;
-
-    //   return geofirestore
-    //     .runTransaction(transaction => {
-    //       const geotransaction = new GeoTransaction(transaction);
-    //       return geotransaction.get(docRef).then(doc => {
-    //         expect(doc.exists).to.be.false;
-    //         geotransaction.set(docRef, dummyDoc, {customKey: 'geopoint'});
-    //       });
-    //     })
-    //     .then(() => wait())
-    //     .then(() => docRef.get())
-    //     .then(doc => {
-    //       const docData = doc.data();
-    //       delete docData.g;
-    //       expect(doc.exists).to.be.true;
-    //       expect(docData).to.deep.equal(dummyDoc);
-    //       return Promise.resolve(true);
-    //     });
-    // });
-
-    // it('set() writes document with a custom key defined by the transaction', () => {
-    //   const docRef = geocollection.doc('loc0');
-    //   const dummyDoc = validDocumentData()[0];
-    //   dummyDoc.geopoint = dummyDoc.coordinates;
-    //   delete dummyDoc.coordinates;
-
-    //   return geofirestore
-    //     .runTransaction(transaction => {
-    //       const geotransaction = new GeoTransaction(transaction, 'geopoint');
-    //       return geotransaction.get(docRef).then(doc => {
-    //         expect(doc.exists).to.be.false;
-    //         geotransaction.set(docRef, dummyDoc);
-    //       });
-    //     })
-    //     .then(() => wait())
-    //     .then(() => docRef.get())
-    //     .then(doc => {
-    //       const docData = doc.data();
-    //       delete docData.g;
-    //       expect(doc.exists).to.be.true;
-    //       expect(docData).to.deep.equal(dummyDoc);
-    //       return Promise.resolve(true);
-    //     });
-    // });
-
-    // it('set() writes document with a custom key and not the custom key defined by the transaction', () => {
-    //   const docRef = geocollection.doc('loc0');
-    //   const dummyDoc = validDocumentData()[0];
-    //   dummyDoc.location = dummyDoc.coordinates;
-    //   delete dummyDoc.coordinates;
-
-    //   return geofirestore
-    //     .runTransaction(transaction => {
-    //       const geotransaction = new GeoTransaction(transaction, 'geopoint');
-    //       return geotransaction.get(docRef).then(doc => {
-    //         expect(doc.exists).to.be.false;
-    //         geotransaction.set(docRef, dummyDoc, {customKey: 'location'});
-    //       });
-    //     })
-    //     .then(() => wait())
-    //     .then(() => docRef.get())
-    //     .then(doc => {
-    //       const docData = doc.data();
-    //       delete docData.g;
-    //       expect(doc.exists).to.be.true;
-    //       expect(docData).to.deep.equal(dummyDoc);
-    //       return Promise.resolve(true);
-    //     });
-    // });
   });
 
   describe('update():', () => {
-    it('update() writes to a document from a Firestore collection when given a GeoDocumentReference', () => {
+    it('update() writes to a document from a Firestore collection when given a GeoDocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const dummyDoc2 = validGeoDocumentData()[1];
       const docRef = geocollection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.update(docRef, dummyDoc2);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc2);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, dummyDoc2);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(true);
+      expect(doc.data()).toEqual(dummyDoc2);
     });
 
-    it('update() writes to a document from a Firestore collection when given a DocumentReference', () => {
+    it('update() writes to a document from a Firestore collection when given a DocumentReference', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const dummyDoc2 = validGeoDocumentData()[1];
       const docRef = collection.doc('loc0');
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.update(docRef, dummyDoc2);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            expect(doc.exists).to.be.true;
-            expect(doc.data()).to.deep.equal(dummyDoc2);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, dummyDoc2);
       });
+      await wait();
+      const doc = await docRef.get();
+      expect(doc.exists).toBe(true);
+      expect(doc.data()).toEqual(dummyDoc2);
     });
 
-    it('update() fails if no document existed before', () => {
+    it('update() fails if no document existed before', async () => {
       const dummyDoc = validGeoDocumentData()[0];
       const docRef = geocollection.doc('loc0');
-      let isDone = false;
-      return geofirestore
-        .runTransaction(transaction => {
+      await expect(
+        geofirestore.runTransaction(async transaction => {
           const geotransaction = new GeoTransaction(transaction);
-          return geotransaction.get(docRef).then(doc => {
-            expect(doc.exists).to.be.false;
-            geotransaction.update(docRef, dummyDoc);
-          });
-        })
-        .catch(e => {
-          expect(e).to.not.be.equal(null);
-          expect(e).to.not.be.equal(undefined);
-          if (!isDone) {
-            isDone = true;
-          }
-
-          return Promise.resolve(isDone);
-        });
+          const doc = await geotransaction.get(docRef);
+          expect(doc.exists).toBe(false);
+          geotransaction.update(docRef, dummyDoc);
+        }),
+      ).rejects.toBeDefined();
     });
 
-    it('update() updates document with a custom key', () => {
+    it('update() updates document with a custom key', async () => {
       const docRef = geocollection.doc('loc0');
       const dummyDoc = validGeoDocumentData()[0];
       const geopoint = new firebase.firestore.GeoPoint(0, 0);
       const updateData = {geopoint};
 
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction);
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.update(docRef, updateData, 'geopoint');
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            const docData = doc.data();
-            const g = docData.g;
-            delete docData.g;
-            delete dummyDoc.g;
-
-            expect(doc.exists).to.be.true;
-            expect(docData).to.deep.equal({...dummyDoc, geopoint});
-            expect(g.geopoint).to.deep.equal(geopoint);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction);
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, updateData, 'geopoint');
       });
+      await wait();
+      const doc = await docRef.get();
+      const docData = doc.data();
+      const g = docData.g;
+      delete docData.g;
+      delete dummyDoc.g;
+
+      expect(doc.exists).toBe(true);
+      expect(docData).toEqual({...dummyDoc, geopoint});
+      expect(g.geopoint).toEqual(geopoint);
     });
 
-    it('update() updates document with a custom key defined by the transaction', () => {
+    it('update() updates document with a custom key defined by the transaction', async () => {
       const docRef = geocollection.doc('loc0');
       const dummyDoc = validGeoDocumentData()[0];
       const geopoint = new firebase.firestore.GeoPoint(0, 0);
       const updateData = {geopoint};
 
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction, 'geopoint');
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.update(docRef, updateData);
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            const docData = doc.data();
-            const g = docData.g;
-            delete docData.g;
-            delete dummyDoc.g;
-
-            expect(doc.exists).to.be.true;
-            expect(docData).to.deep.equal({...dummyDoc, geopoint});
-            expect(g.geopoint).to.deep.equal(geopoint);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction, 'geopoint');
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, updateData);
       });
+      await wait();
+      const doc = await docRef.get();
+      const docData = doc.data();
+      const g = docData.g;
+      delete docData.g;
+      delete dummyDoc.g;
+
+      expect(doc.exists).toBe(true);
+      expect(docData).toEqual({...dummyDoc, geopoint});
+      expect(g.geopoint).toEqual(geopoint);
     });
 
-    it('update() updates document with a custom key and not the custom key defined by the transaction', () => {
+    it('update() updates document with a custom key and not the custom key defined by the transaction', async () => {
       const docRef = geocollection.doc('loc0');
       const dummyDoc = validGeoDocumentData()[0];
       const geopoint = new firebase.firestore.GeoPoint(0, 0);
       const updateData = {geopoint};
 
-      return stubDatabase().then(() => {
-        return geofirestore
-          .runTransaction(transaction => {
-            const geotransaction = new GeoTransaction(transaction, 'location');
-            return geotransaction.get(docRef).then(doc => {
-              expect(doc.exists).to.be.true;
-              expect(doc.data()).to.deep.equal(dummyDoc);
-              geotransaction.update(docRef, updateData, 'geopoint');
-            });
-          })
-          .then(() => wait())
-          .then(() => docRef.get())
-          .then(doc => {
-            const docData = doc.data();
-            const g = docData.g;
-            delete docData.g;
-            delete dummyDoc.g;
-
-            expect(doc.exists).to.be.true;
-            expect(docData).to.deep.equal({...dummyDoc, geopoint});
-            expect(g.geopoint).to.deep.equal(geopoint);
-            return Promise.resolve(true);
-          });
+      await stubDatabase();
+      await geofirestore.runTransaction(async transaction => {
+        const geotransaction = new GeoTransaction(transaction, 'location');
+        const doc = await geotransaction.get(docRef);
+        expect(doc.exists).toBe(true);
+        expect(doc.data()).toEqual(dummyDoc);
+        geotransaction.update(docRef, updateData, 'geopoint');
       });
+      await wait();
+      const doc = await docRef.get();
+      const docData = doc.data();
+      const g = docData.g;
+      delete docData.g;
+      delete dummyDoc.g;
+
+      expect(doc.exists).toBe(true);
+      expect(docData).toEqual({...dummyDoc, geopoint});
+      expect(g.geopoint).toEqual(geopoint);
     });
   });
 });

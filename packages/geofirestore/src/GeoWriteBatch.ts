@@ -1,7 +1,7 @@
 import {
-  GeoFirestoreTypes,
   encodeDocumentSet,
   encodeDocumentUpdate,
+  GeoFirestoreTypes,
 } from 'geofirestore-core';
 
 import {GeoDocumentReference} from './GeoDocumentReference';
@@ -23,21 +23,19 @@ export class GeoWriteBatch {
    */
   constructor(
     private _writeBatch:
-      | GeoFirestoreTypes.cloud.WriteBatch
-      | GeoFirestoreTypes.web.WriteBatch,
-    private _customKey?: string
+      GeoFirestoreTypes.cloud.WriteBatch | GeoFirestoreTypes.web.WriteBatch,
+    private _customKey?: string,
   ) {
     if (Object.prototype.toString.call(_writeBatch) !== '[object Object]') {
       throw new Error(
-        'WriteBatch must be an instance of a Firestore WriteBatch'
+        'WriteBatch must be an instance of a Firestore WriteBatch',
       );
     }
   }
 
   /** The native `WriteBatch` instance. */
   get native():
-    | GeoFirestoreTypes.cloud.WriteBatch
-    | GeoFirestoreTypes.web.WriteBatch {
+    GeoFirestoreTypes.cloud.WriteBatch | GeoFirestoreTypes.web.WriteBatch {
     return this._writeBatch;
   }
 
@@ -56,7 +54,7 @@ export class GeoWriteBatch {
       | GeoFirestoreTypes.cloud.DocumentReference
       | GeoFirestoreTypes.web.DocumentReference,
     documentData: GeoFirestoreTypes.DocumentData,
-    options: GeoFirestoreTypes.SetOptions = {}
+    options: GeoFirestoreTypes.SetOptions = {},
   ): GeoWriteBatch {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -66,7 +64,7 @@ export class GeoWriteBatch {
     (this._writeBatch as GeoFirestoreTypes.cloud.WriteBatch).set(
       ref,
       encodeDocumentSet(documentData, options),
-      sanitizeSetOptions(options)
+      sanitizeSetOptions(options),
     );
     return this;
   }
@@ -87,7 +85,7 @@ export class GeoWriteBatch {
       | GeoFirestoreTypes.cloud.DocumentReference
       | GeoFirestoreTypes.web.DocumentReference,
     data: GeoFirestoreTypes.UpdateData,
-    customKey: string = this._customKey
+    customKey: string = this._customKey,
   ): GeoWriteBatch {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -95,7 +93,7 @@ export class GeoWriteBatch {
         : documentRef;
     (this._writeBatch as GeoFirestoreTypes.cloud.WriteBatch).update(
       ref,
-      encodeDocumentUpdate(data, customKey)
+      encodeDocumentUpdate(data, customKey),
     );
     return this;
   }
@@ -110,7 +108,7 @@ export class GeoWriteBatch {
     documentRef:
       | GeoDocumentReference
       | GeoFirestoreTypes.cloud.DocumentReference
-      | GeoFirestoreTypes.web.DocumentReference
+      | GeoFirestoreTypes.web.DocumentReference,
   ): GeoWriteBatch {
     const ref: any =
       documentRef instanceof GeoDocumentReference

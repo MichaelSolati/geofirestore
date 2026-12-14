@@ -1,39 +1,196 @@
-name: Release CI
+name: Release
+
 on:
-  push:
-    tags:
-      - v*
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: 'Version bump type'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  lint_test_and_deploy:
-    name: Lint, Test, and Deploy
+  prepare:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: v${{ steps.bump.outputs.version }}
+      version: ${{ steps.bump.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v2
-      
-      - name: Setup Node
-        uses: actions/setup-node@v2
+      - name: Verify release branch
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Release workflow must be dispatched from main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v7
         with:
-          node-version: 14
+          fetch-depth: 0
 
-      - name: NPM Install
-        run: npm install
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'npm'
 
-      - name: Lint
-        run: npm run lint
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
 
-      - name: Test
-        run: npm run test
-
-      - name: Coverage
-        run: npm run coverage
+      - name: Install dependencies
         env:
-          COVERALLS_REPO_TOKEN: ${{ secrets.COVERALLS_REPO_TOKEN }}
+          HUSKY: '0'
+        run: npm ci
 
-      - name: Build
+      - name: Build monorepo
         run: npm run build
 
-      - name: Firebase Deploy
+      - name: Run quality gates
+        run: |
+          npm run lint
+          npm run dupes
+          npm run coverage
+
+      - name: Bump version
+        id: bump
+        env:
+          BUMP_TYPE: ${{ inputs.bump_type }}
+        run: |
+          npx bumpp --release "$BUMP_TYPE" --no-commit --no-tag --no-push -y
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          echo "NEW_VERSION=$NEW_VERSION" >> "$GITHUB_ENV"
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Verify manifest consistency
+        run: npm run lint:syncpack
+
+      - name: Update changelog and generate release notes
+        run: |
+          npm run changelog
+          npx conventional-changelog -p conventionalcommits -i /dev/null -r 1 --stdout > "${RUNNER_TEMP}/RELEASE_NOTES.md"
+
+      - name: Rebuild packages and verify docs
+        run: |
+          npm run build
+          npm run docs:stage
+
+      - name: Dry-run npm publish
+        run: |
+          for dir in packages/*; do [ -f "$dir/package.json" ] && cp LICENSE.md "$dir/LICENSE.md"; done
+          npm publish --workspaces --access public --ignore-scripts --dry-run
+          rm -f packages/*/LICENSE.md
+
+      - name: Stage release bundle
+        run: |
+          BUNDLE_DIR="${RUNNER_TEMP}/release-bundle"
+          rm -rf "$BUNDLE_DIR"
+          mkdir -p "$BUNDLE_DIR"
+          git diff -- \
+            package.json \
+            package-lock.json \
+            packages/*/package.json \
+            CHANGELOG.md > "$BUNDLE_DIR/release.patch"
+          cp "${RUNNER_TEMP}/RELEASE_NOTES.md" "$BUNDLE_DIR/"
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release-bundle
+          retention-days: 1
+
+  publish-npm:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release-bundle
+
+      - name: Apply release bump patch
+        run: git apply "${RUNNER_TEMP}/release-bundle/release.patch"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          HUSKY: '0'
+        run: npm ci
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Copy license to workspace packages
+        run: for dir in packages/*; do [ -f "$dir/package.json" ] && cp LICENSE.md "$dir/LICENSE.md"; done
+
+      - name: Publish packages to npm
+        run: |
+          npm publish --workspace=geofirestore-core --access public --provenance --ignore-scripts
+          npm publish --workspace=geofirestore --access public --provenance --ignore-scripts
+
+  deploy-hosting:
+    needs: [prepare, publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release-bundle
+
+      - name: Apply release bump patch
+        run: git apply "${RUNNER_TEMP}/release-bundle/release.patch"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          HUSKY: '0'
+        run: npm ci
+
+      - name: Build packages and docs
+        run: |
+          npm run build
+          npm run docs:stage
+
+      - name: Deploy geofirestore docs to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -42,7 +199,54 @@ jobs:
           channelId: live
           target: geofirestore
 
-      - name: NPM Publish
-        uses: JS-DevTools/npm-publish@v1
+      - name: Deploy geofirestore-core docs to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          token: ${{ secrets.NPM_TOKEN }}
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEOFIRESTORE }}
+          projectId: geofirestore
+          channelId: live
+          target: geofirestore-core
+
+  release:
+    needs: [prepare, publish-npm, deploy-hosting]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release-bundle
+
+      - name: Commit and push version bump
+        env:
+          HUSKY: '0'
+        run: |
+          git apply "${RUNNER_TEMP}/release-bundle/release.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add \
+            package.json \
+            package-lock.json \
+            packages/*/package.json \
+            CHANGELOG.md
+          git commit -m "chore(release): ${{ needs.prepare.outputs.tag }}"
+          git tag "${{ needs.prepare.outputs.tag }}"
+          git push origin main
+          git push origin "${{ needs.prepare.outputs.tag }}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Release ${{ needs.prepare.outputs.tag }}
+          body_path: ${{ runner.temp }}/release-bundle/RELEASE_NOTES.md
+          draft: false
+          prerelease: false

@@ -1,5 +1,12 @@
-import * as chai from 'chai';
 import firebase from 'firebase/compat/app';
+import {describe, expect, it} from 'vitest';
+
+import {
+  validateGeoDocument,
+  validateLimit,
+  validateLocation,
+  validateQueryCriteria,
+} from '../src/api/validate';
 import {
   invalidDocumentData,
   invalidLocations,
@@ -9,32 +16,24 @@ import {
   validLocations,
   validQueryCriterias,
 } from './common';
-import {
-  validateGeoDocument,
-  validateLimit,
-  validateLocation,
-  validateQueryCriteria,
-} from '../src/api/validate';
-
-const expect = chai.expect;
 
 describe('Validate Tests:', () => {
   describe('Validate GeoDocument:', () => {
     it('validateGeoDocument() does not throw errors given valid GeoDocumentData', () => {
       validGeoDocumentData().forEach(valid => {
-        expect(() => validateGeoDocument(valid)).not.to.throw();
+        expect(() => validateGeoDocument(valid)).not.toThrow();
       });
     });
 
     it('validateGeoDocument() returns true given valid GeoDocumentData with flag to return boolean enabled', () => {
       validGeoDocumentData().forEach(valid => {
-        expect(validateGeoDocument(valid)).to.be.equal(true);
+        expect(validateGeoDocument(valid)).toBe(true);
       });
     });
 
     it('validateGeoDocument() throws errors given invalid GeoDocumentData', () => {
       [...invalidDocumentData(), ...validDocumentData()].forEach(invalid => {
-        expect(() => validateGeoDocument(invalid)).to.throw();
+        expect(() => validateGeoDocument(invalid)).toThrow();
       });
       expect(() =>
         validateGeoDocument({
@@ -45,21 +44,21 @@ describe('Validate Tests:', () => {
               longitude: 181,
             } as firebase.firestore.GeoPoint,
           },
-        })
-      ).to.throw();
+        }),
+      ).toThrow();
       expect(() =>
         validateGeoDocument({
           g: {
             geohash: 'a',
             geopoint: new firebase.firestore.GeoPoint(0, 0),
           },
-        })
-      ).to.throw();
+        }),
+      ).toThrow();
     });
 
     it('validateGeoDocument() returns false given invalid GeoDocumentData with flag to return boolean enabled', () => {
       [...invalidDocumentData(), ...validDocumentData()].forEach(invalid => {
-        expect(validateGeoDocument(invalid, true)).to.be.equal(false);
+        expect(validateGeoDocument(invalid, true)).toBe(false);
       });
     });
   });
@@ -67,63 +66,61 @@ describe('Validate Tests:', () => {
   describe('Validate Limit:', () => {
     it('validateLimit() does not throw errors given a number not less than 0', () => {
       [0, 0.1, 1, 500, 30].forEach(valid => {
-        expect(() => validateLimit(valid)).not.to.throw();
+        expect(() => validateLimit(valid)).not.toThrow();
       });
     });
 
     it('validateLimit() returns true given a number not less than 0', () => {
       [0, 0.1, 1, 500, 30].forEach(n => {
-        expect(validateLimit(n)).to.be.equal(true);
+        expect(validateLimit(n)).toBe(true);
       });
     });
 
     it('validateLimit() throws errors given a number less than 0', () => {
       [-0.1, -1, -500, -30].forEach(n => {
-        expect(() => validateLimit(n)).to.throw();
+        expect(() => validateLimit(n)).toThrow();
       });
     });
 
     it('validateLimit() returns false given a number less than 0 with flag to return boolean enabled', () => {
       [-0.1, -1, -500, -30].forEach(n => {
-        expect(validateLimit(n, true)).to.be.equal(false);
+        expect(validateLimit(n, true)).toBe(false);
       });
     });
 
     it('validateLimit() throws errors given an invalid argument', () => {
       [it, '50', null, () => {}, {}].forEach(n => {
-        expect(() => validateLimit(n as any)).to.throw();
+        expect(() => validateLimit(n as any)).toThrow();
       });
     });
 
     it('validateLimit() throws error with no arguments', () => {
-      // eslint-disable-next-line
-      // @ts-ignore
-      expect(() => validateLimit()).to.throw();
+      expect(() => (validateLimit as () => boolean)()).toThrow();
     });
   });
 
   describe('Validate Location:', () => {
     it('validateLocation() does not throw errors given valid locations', () => {
       validLocations().forEach(valid => {
-        expect(() => validateLocation(valid)).not.to.throw();
+        expect(() => validateLocation(valid)).not.toThrow();
       });
     });
 
     it('validateLocation() returns true given valid locations', () => {
       validLocations().forEach(valid => {
-        expect(validateLocation(valid)).to.be.equal(true);
+        expect(validateLocation(valid)).toBe(true);
       });
     });
 
     it('validateLocation() throws errors given invalid locations', () => {
       invalidLocations().forEach(invalid => {
-        expect(() => validateLocation(invalid)).to.throw();
+        expect(() => validateLocation(invalid)).toThrow();
       });
     });
 
     it('validateLocation() returns false given invalid locations with flag to return boolean enabled', () => {
       invalidLocations().forEach(invalid => {
-        expect(validateLocation(invalid, true)).to.be.equal(false);
+        expect(validateLocation(invalid, true)).toBe(false);
       });
     });
   });
@@ -131,7 +128,7 @@ describe('Validate Tests:', () => {
   describe('Validate Query Criteria:', () => {
     it('validateQueryCriteria() does not throw errors given valid query criteria', () => {
       validQueryCriterias().forEach(valid => {
-        expect(() => validateQueryCriteria(valid)).not.to.throw();
+        expect(() => validateQueryCriteria(valid)).not.toThrow();
       });
     });
 
@@ -141,24 +138,24 @@ describe('Validate Tests:', () => {
           typeof valid.center === 'undefined' ||
           typeof valid.radius === 'undefined'
         ) {
-          expect(() => validateQueryCriteria(valid, true)).to.throw();
+          expect(() => validateQueryCriteria(valid, true)).toThrow();
         } else {
-          expect(() => validateQueryCriteria(valid, true)).not.to.throw();
+          expect(() => validateQueryCriteria(valid, true)).not.toThrow();
         }
       });
     });
 
     it('validateQueryCriteria() throws errors given invalid query criteria', () => {
       invalidQueryCriterias().forEach(invalid => {
-        expect(() => validateQueryCriteria(invalid, true)).to.throw();
+        expect(() => validateQueryCriteria(invalid, true)).toThrow();
       });
       expect(() =>
         validateQueryCriteria(
           {center: new firebase.firestore.GeoPoint(0, 0)},
-          true
-        )
-      ).to.throw();
-      expect(() => validateQueryCriteria({radius: 1000}, true)).to.throw();
+          true,
+        ),
+      ).toThrow();
+      expect(() => validateQueryCriteria({radius: 1000}, true)).toThrow();
     });
   });
 });

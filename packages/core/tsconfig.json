@@ -1,17 +1,17 @@
 {
-  "extends": "./node_modules/gts/tsconfig-google.json",
+  "extends": "gts/tsconfig-google.json",
   "compilerOptions": {
-    "baseUrl": ".",
+    "rootDir": ".",
+    "outDir": "build",
     "esModuleInterop": true,
-    "outDir": "./dist",
-    "moduleResolution": "node",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2020",
+    "lib": ["ES2020", "DOM"],
     "strictNullChecks": false,
     "strictPropertyInitialization": false,
-    "declaration": true,
-    "removeComments": false,
-    "target": "es2017",
-    "typeRoots": ["node_modules/@types"],
-    "lib": ["es2017", "dom"]
+    "skipLibCheck": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["docs", "dist", "build"]
 }

@@ -1,7 +1,7 @@
-import {GeoQuerySnapshot} from './snapshot';
-import {validateQueryCriteria} from './validate';
 import {GeoFirestoreTypes} from '../definitions';
 import {calculateDistance, generateQuery} from '../utils';
+import {GeoQuerySnapshot} from './snapshot';
+import {validateQueryCriteria} from './validate';
 
 /**
  * Executes a query and returns the result(s) as a GeoQuerySnapshot.
@@ -16,21 +16,21 @@ import {calculateDistance, generateQuery} from '../utils';
 export function geoQueryGet(
   query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
   queryCriteria: GeoFirestoreTypes.QueryCriteria,
-  options: GeoFirestoreTypes.web.GetOptions = {source: 'default'}
+  options: GeoFirestoreTypes.web.GetOptions = {source: 'default'},
 ): Promise<GeoQuerySnapshot> {
   const isWeb =
     Object.prototype.toString.call(
       (query as GeoFirestoreTypes.web.CollectionReference).firestore
-        .enablePersistence
+        .enablePersistence,
     ) === '[object Function]';
 
   if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
     const queries = generateQuery(query, queryCriteria).map(q =>
-      isWeb ? q.get(options) : q.get()
+      isWeb ? q.get(options) : q.get(),
     );
 
     return Promise.all(queries).then(value =>
-      new GeoQueryGet(value, queryCriteria).getGeoQuerySnapshot()
+      new GeoQueryGet(value, queryCriteria).getGeoQuerySnapshot(),
     );
   } else {
     query = queryCriteria.limit ? query.limit(queryCriteria.limit) : query;
@@ -54,7 +54,7 @@ export class GeoQueryGet {
    */
   constructor(
     snapshots: GeoFirestoreTypes.web.QuerySnapshot[],
-    private _queryCriteria: GeoFirestoreTypes.QueryCriteria
+    private _queryCriteria: GeoFirestoreTypes.QueryCriteria,
   ) {
     validateQueryCriteria(_queryCriteria);
 
@@ -62,7 +62,7 @@ export class GeoQueryGet {
       snapshot.docs.forEach(doc => {
         const distance = calculateDistance(
           this._queryCriteria.center,
-          (doc.data() as GeoFirestoreTypes.GeoDocumentData).g.geopoint
+          (doc.data() as GeoFirestoreTypes.GeoDocumentData).g.geopoint,
         );
 
         if (this._queryCriteria.radius >= distance) {
@@ -80,7 +80,7 @@ export class GeoQueryGet {
           return {
             distance: calculateDistance(
               this._queryCriteria.center,
-              (doc.data() as GeoFirestoreTypes.GeoDocumentData).g.geopoint
+              (doc.data() as GeoFirestoreTypes.GeoDocumentData).g.geopoint,
             ),
             id: doc.id,
           };
@@ -108,7 +108,7 @@ export class GeoQueryGet {
             return {doc, newIndex: index, oldIndex: -1, type: 'added'};
           }),
       } as GeoFirestoreTypes.web.QuerySnapshot,
-      this._queryCriteria.center
+      this._queryCriteria.center,
     );
   }
 }

@@ -1,15 +1,14 @@
-import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
-import {GeoFirestoreTypes} from '../src/definitions';
-import {encodeDocumentAdd} from '../src/api/encode';
 
-/*************/
-/*  GLOBALS  */
-/*************/
-// Create global constiables to hold the Firebasestore and GeoFirestore constiables
+import firebase from 'firebase/compat/app';
+
+import {encodeDocumentAdd} from '../src/api/encode';
+import {GeoFirestoreTypes} from '../src/definitions';
+
 export let firestore: firebase.firestore.Firestore;
 export let collection: firebase.firestore.CollectionReference;
 const testCollectionName = 'geofirestore-core-tests';
+const projectId = 'geofirestore';
 
 export const invalidDocumentData: () => any[] = () => [
   null,
@@ -78,7 +77,6 @@ export const invalidQueryCriterias: () => any[] = () => [
   {center: new firebase.firestore.GeoPoint(1, 2), radius: 2, query: false},
   {center: new firebase.firestore.GeoPoint(1, 2), radius: 2, query: 23},
 ];
-// Define dummy data for database
 export const validDocumentData: () => GeoFirestoreTypes.DocumentData[] = () => [
   {coordinates: new firebase.firestore.GeoPoint(2, 3), count: 0},
   {coordinates: new firebase.firestore.GeoPoint(50, -7), count: 1},
@@ -114,75 +112,44 @@ export const validSetOptions: () => GeoFirestoreTypes.SetOptions = () => ({
   customKey: 'foobar',
   mergeFields: ['a', 'b'],
 });
-// Initialize Firebase
-firebase.initializeApp({
-  apiKey: 'AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88',
-  databaseURL: 'https://geofirestore.firebaseio.com',
-  projectId: 'geofirestore',
-});
 
-/**********************/
-/*  HELPER FUNCTIONS  */
-/**********************/
-/* Helper functions which runs before each Jasmine test has started */
-export function beforeEachHelper(done: any): void {
-  if (firestore) {
-    firestore.terminate();
+if (!firebase.apps.length) {
+  firebase.initializeApp({
+    apiKey: 'AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88',
+    databaseURL: 'https://geofirestore.firebaseio.com',
+    projectId,
+  });
+}
+
+export async function beforeEachHelper(): Promise<void> {
+  if (!firestore) {
+    firestore = firebase.firestore();
+    firestore.useEmulator('127.0.0.1', 8080);
   }
-  firestore = firebase.firestore();
-  firestore.useEmulator('localhost', 8080);
   collection = firestore.collection(testCollectionName);
-  done();
 }
 
-/* Helper functions which runs after each Jasmine test has completed */
-export function afterEachHelper(done: any): void {
-  deleteCollection()
-    .then(() => wait(50))
-    .then(done);
-}
-
-/* Used to purge Firestore collection. Used by afterEachHelperFirestore. */
-function deleteCollection(): Promise<any> {
-  /* Actually purges Firestore collection recursively through batch function. */
-  function deleteQueryBatch(
-    query: firebase.firestore.Query,
-    resolve: (value: any) => void,
-    reject: (err: Error) => void
-  ): void {
-    query
-      .get()
-      .then(snapshot => {
-        if (snapshot.size === 0) return 0;
-        // Delete documents in a batch
-        const batch = firestore.batch();
-        snapshot.docs.forEach(doc => batch.delete(doc.ref));
-        return batch.commit().then(() => snapshot.size);
-      })
-      .then(numDeleted => {
-        if (numDeleted === 0) {
-          resolve(null);
-        } else {
-          process.nextTick(() => deleteQueryBatch(query, resolve, reject));
-        }
-      })
-      .catch(err => reject(err));
-  }
-
-  return new Promise((resolve, reject) =>
-    deleteQueryBatch(collection.limit(500), resolve, reject)
+export async function afterEachHelper(): Promise<void> {
+  const host =
+    process.env.FIRESTORE_EMULATOR_HOST ||
+    process.env.FIREBASE_FIRESTORE_EMULATOR_ADDRESS ||
+    '127.0.0.1:8080';
+  await fetch(
+    `http://${host}/emulator/v1/projects/${projectId}/databases/(default)/documents`,
+    {method: 'DELETE'},
   );
+  await wait(50);
 }
 
 export function stubCollection(
-  docs: {[key: string]: any}[] = validDocumentData()
+  docs: {[key: string]: any}[] = validDocumentData(),
 ): Promise<any> {
   const batch = firestore.batch();
   docs.forEach(item => {
     const key = Math.random()
       .toString(36)
       .replace(/[^a-z]+/g, '')
-      .substr(0, 8);
+      .slice(0, 8);
 
     item.key = item.key || key;
     const insert = collection.doc(item.key);
@@ -191,11 +158,10 @@ export function stubCollection(
   return batch.commit();
 }
 
-/* Returns a promise which is fulfilled after the inputted number of milliseconds pass */
 export function wait(milliseconds = 100): Promise<void> {
   return new Promise(resolve => {
-    const timeout = window.setTimeout(() => {
-      window.clearTimeout(timeout);
+    const timeout = globalThis.setTimeout(() => {
+      globalThis.clearTimeout(timeout);
       resolve();
     }, milliseconds);
   });

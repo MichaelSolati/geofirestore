@@ -1,0 +1,50 @@
+{
+  "semverGroups": [
+    {
+      "label": "Internal workspace dependencies use caret range",
+      "dependencies": ["geofirestore-core"],
+      "dependencyTypes": ["prod", "dev"],
+      "range": "^"
+    }
+  ],
+  "versionGroups": [
+    {
+      "label": "Peer dependencies allow broader compatible ranges",
+      "dependencyTypes": ["peer"],
+      "isIgnored": true
+    }
+  ],
+  "sortAz": [
+    "dependencies",
+    "devDependencies",
+    "optionalDependencies",
+    "peerDependencies"
+  ],
+  "sortFirst": [
+    "name",
+    "private",
+    "version",
+    "description",
+    "license",
+    "author",
+    "homepage",
+    "readme",
+    "repository",
+    "bugs",
+    "type",
+    "main",
+    "browser",
+    "module",
+    "typings",
+    "exports",
+    "files",
+    "engines",
+    "publishConfig",
+    "workspaces",
+    "scripts",
+    "dependencies",
+    "optionalDependencies",
+    "devDependencies",
+    "peerDependencies"
+  ]
+}

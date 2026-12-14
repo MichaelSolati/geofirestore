@@ -1,0 +1,4 @@
+npm run lint
+npm run dupes
+npm run coverage
+command -v graphify >/dev/null 2>&1 && graphify update . || true

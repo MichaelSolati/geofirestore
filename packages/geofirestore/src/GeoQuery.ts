@@ -15,8 +15,7 @@ import {GeoFirestore} from './GeoFirestore';
  */
 export class GeoQuery {
   private _center:
-    | GeoFirestoreTypes.cloud.GeoPoint
-    | GeoFirestoreTypes.web.GeoPoint;
+    GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint;
   private _limit: number;
   private _radius: number;
   private _isWeb: boolean;
@@ -27,7 +26,7 @@ export class GeoQuery {
    */
   constructor(
     private _query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
-    queryCriteria?: GeoFirestoreTypes.QueryCriteria
+    queryCriteria?: GeoFirestoreTypes.QueryCriteria,
   ) {
     if (Object.prototype.toString.call(_query) !== '[object Object]') {
       throw new Error('Query must be an instance of a Firestore Query');
@@ -35,7 +34,7 @@ export class GeoQuery {
     this._isWeb =
       Object.prototype.toString.call(
         (_query as GeoFirestoreTypes.web.CollectionReference).firestore
-          .enablePersistence
+          .enablePersistence,
       ) === '[object Function]';
     if (queryCriteria) {
       if (typeof queryCriteria.limit === 'number') {
@@ -73,7 +72,7 @@ export class GeoQuery {
    */
   get onSnapshot(): (
     onNext: (snapshot: GeoQuerySnapshot) => void,
-    onError?: (error: Error) => void
+    onError?: (error: Error) => void,
   ) => () => void {
     return geoQueryOnSnapshot(this._query, this._queryCriteria);
   }
@@ -89,7 +88,7 @@ export class GeoQuery {
    * @return A Promise that will be resolved with the results of the GeoQuery.
    */
   get(
-    options: GeoFirestoreTypes.web.GetOptions = {source: 'default'}
+    options: GeoFirestoreTypes.web.GetOptions = {source: 'default'},
   ): Promise<GeoQuerySnapshot> {
     return geoQueryGet(this._query, this._queryCriteria, options);
   }
@@ -146,11 +145,11 @@ export class GeoQuery {
       | GeoFirestoreTypes.cloud.FieldPath
       | GeoFirestoreTypes.web.FieldPath,
     opStr: GeoFirestoreTypes.WhereFilterOp,
-    value: any
+    value: any,
   ): GeoQuery {
     return new GeoQuery(
       this._query.where(fieldPath, opStr, value),
-      this._queryCriteria
+      this._queryCriteria,
     );
   }
 

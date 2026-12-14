@@ -1,7 +1,7 @@
-import {GeoQuerySnapshot} from './snapshot';
-import {validateGeoDocument, validateQueryCriteria} from './validate';
 import {GeoFirestoreTypes} from '../definitions';
 import {calculateDistance, generateQuery} from '../utils';
+import {GeoQuerySnapshot} from './snapshot';
+import {validateGeoDocument, validateQueryCriteria} from './validate';
 
 interface DocMap {
   change: GeoFirestoreTypes.web.DocumentChange;
@@ -21,27 +21,27 @@ interface DocMap {
  */
 export function geoQueryOnSnapshot(
   query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
-  queryCriteria: GeoFirestoreTypes.QueryCriteria
+  queryCriteria: GeoFirestoreTypes.QueryCriteria,
 ): (
   onNext: (snapshot: GeoQuerySnapshot) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
 ) => () => void {
   return (
     onNext: (snapshot: GeoQuerySnapshot) => void,
-    onError: (error: Error) => void = () => {}
+    onError: (error: Error) => void = () => {},
   ): (() => void) => {
     if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
       return new GeoQueryOnSnapshot(
         generateQuery(query, queryCriteria),
         queryCriteria,
         onNext,
-        onError
+        onError,
       ).unsubscribe();
     } else {
       query = queryCriteria.limit ? query.limit(queryCriteria.limit) : query;
       return (query as GeoFirestoreTypes.web.Query).onSnapshot(
         snapshot => onNext(new GeoQuerySnapshot(snapshot)),
-        onError
+        onError,
       );
     }
   };
@@ -71,14 +71,14 @@ export class GeoQueryOnSnapshot {
     private _queries: GeoFirestoreTypes.web.Query[],
     private _queryCriteria: GeoFirestoreTypes.QueryCriteria,
     private _onNext: (snapshot: GeoQuerySnapshot) => void,
-    private _onError: (error: Error) => void = () => {}
+    private _onError: (error: Error) => void = () => {},
   ) {
     validateQueryCriteria(_queryCriteria);
     this._queriesResolved = new Array(_queries.length).fill(0);
     _queries.forEach((value: GeoFirestoreTypes.web.Query, index) => {
       const subscription = value.onSnapshot(
         snapshot => this._processSnapshot(snapshot, index),
-        error => (this._error = error)
+        error => (this._error = error),
       );
       this._subscriptions.push(subscription);
     });
@@ -108,7 +108,7 @@ export class GeoQueryOnSnapshot {
       this._docs.size > this._queryCriteria.limit
     ) {
       const arrayToLimit = Array.from(this._docs.values()).sort(
-        (a, b) => a.distance - b.distance
+        (a, b) => a.distance - b.distance,
       );
       // Iterate over documents outside of limit
       for (let i = this._queryCriteria.limit; i < arrayToLimit.length; i++) {
@@ -149,7 +149,7 @@ export class GeoQueryOnSnapshot {
           });
         }
         return result;
-      }
+      },
     );
 
     const docs = docChanges.reduce((filtered, change) => {
@@ -174,8 +174,8 @@ export class GeoQueryOnSnapshot {
               return reduced;
             }, []),
         } as GeoFirestoreTypes.web.QuerySnapshot,
-        this._queryCriteria.center
-      )
+        this._queryCriteria.center,
+      ),
     );
   }
 
@@ -204,7 +204,7 @@ export class GeoQueryOnSnapshot {
    */
   private _processSnapshot(
     snapshot: GeoFirestoreTypes.web.QuerySnapshot,
-    index: number
+    index: number,
   ): void {
     const docChanges = Array.isArray(snapshot.docChanges)
       ? (snapshot.docChanges as any as GeoFirestoreTypes.web.DocumentChange[])

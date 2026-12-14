@@ -1,6 +1,6 @@
-import {validateLocation} from './validate';
 import {GeoFirestoreTypes} from '../definitions';
 import {generateGeoQueryDocumentSnapshot} from '../utils';
+import {validateLocation} from './validate';
 
 /**
  * A `GeoQuerySnapshot` contains zero or more `QueryDocumentSnapshot` objects
@@ -21,8 +21,7 @@ export class GeoQuerySnapshot {
       | GeoFirestoreTypes.web.QuerySnapshot
       | GeoFirestoreTypes.cloud.QuerySnapshot,
     private _center?:
-      | GeoFirestoreTypes.cloud.GeoPoint
-      | GeoFirestoreTypes.web.GeoPoint
+      GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
   ) {
     if (_center) {
       // Validate the _center coordinates
@@ -32,7 +31,7 @@ export class GeoQuerySnapshot {
     this._docs = (
       _querySnapshot as GeoFirestoreTypes.cloud.QuerySnapshot
     ).docs.map((snapshot: GeoFirestoreTypes.cloud.QueryDocumentSnapshot) =>
-      generateGeoQueryDocumentSnapshot(snapshot, _center)
+      generateGeoQueryDocumentSnapshot(snapshot, _center),
     );
   }
 
@@ -78,7 +77,7 @@ export class GeoQuerySnapshot {
           oldIndex: change.oldIndex,
           type: change.type,
         };
-      }
+      },
     );
   }
 
@@ -91,7 +90,7 @@ export class GeoQuerySnapshot {
    */
   forEach(
     callback: (result: GeoFirestoreTypes.QueryDocumentSnapshot) => void,
-    thisArg?: any
+    thisArg?: any,
   ): void {
     this.docs.forEach(callback, thisArg);
   }

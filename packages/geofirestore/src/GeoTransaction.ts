@@ -1,7 +1,7 @@
 import {
-  GeoFirestoreTypes,
   encodeDocumentSet,
   encodeDocumentUpdate,
+  GeoFirestoreTypes,
 } from 'geofirestore-core';
 
 import {GeoDocumentReference} from './GeoDocumentReference';
@@ -19,21 +19,19 @@ export class GeoTransaction {
    */
   constructor(
     private _transaction:
-      | GeoFirestoreTypes.cloud.Transaction
-      | GeoFirestoreTypes.web.Transaction,
-    private _customKey?: string
+      GeoFirestoreTypes.cloud.Transaction | GeoFirestoreTypes.web.Transaction,
+    private _customKey?: string,
   ) {
     if (Object.prototype.toString.call(_transaction) !== '[object Object]') {
       throw new Error(
-        'Transaction must be an instance of a Firestore Transaction'
+        'Transaction must be an instance of a Firestore Transaction',
       );
     }
   }
 
   /** The native `Transaction` instance. */
   get native():
-    | GeoFirestoreTypes.cloud.Transaction
-    | GeoFirestoreTypes.web.Transaction {
+    GeoFirestoreTypes.cloud.Transaction | GeoFirestoreTypes.web.Transaction {
     return this._transaction;
   }
 
@@ -47,7 +45,7 @@ export class GeoTransaction {
     documentRef:
       | GeoDocumentReference
       | GeoFirestoreTypes.cloud.DocumentReference
-      | GeoFirestoreTypes.web.DocumentReference
+      | GeoFirestoreTypes.web.DocumentReference,
   ): GeoTransaction {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -67,7 +65,7 @@ export class GeoTransaction {
     documentRef:
       | GeoDocumentReference
       | GeoFirestoreTypes.cloud.DocumentReference
-      | GeoFirestoreTypes.web.DocumentReference
+      | GeoFirestoreTypes.web.DocumentReference,
   ): Promise<GeoDocumentSnapshot> {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -94,7 +92,7 @@ export class GeoTransaction {
       | GeoFirestoreTypes.cloud.DocumentReference
       | GeoFirestoreTypes.web.DocumentReference,
     documentData: GeoFirestoreTypes.DocumentData,
-    options: GeoFirestoreTypes.SetOptions = {}
+    options: GeoFirestoreTypes.SetOptions = {},
   ): GeoTransaction {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -104,7 +102,7 @@ export class GeoTransaction {
     (this._transaction as GeoFirestoreTypes.cloud.Transaction).set(
       ref,
       encodeDocumentSet(documentData, options),
-      sanitizeSetOptions(options)
+      sanitizeSetOptions(options),
     );
     return this;
   }
@@ -125,7 +123,7 @@ export class GeoTransaction {
       | GeoFirestoreTypes.cloud.DocumentReference
       | GeoFirestoreTypes.web.DocumentReference,
     data: GeoFirestoreTypes.UpdateData,
-    customKey: string = this._customKey
+    customKey: string = this._customKey,
   ): GeoTransaction {
     const ref: any =
       documentRef instanceof GeoDocumentReference
@@ -133,7 +131,7 @@ export class GeoTransaction {
         : documentRef;
     (this._transaction as GeoFirestoreTypes.cloud.Transaction).update(
       ref,
-      encodeDocumentUpdate(data, customKey)
+      encodeDocumentUpdate(data, customKey),
     );
     return this;
   }

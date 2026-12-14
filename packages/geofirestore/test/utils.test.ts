@@ -1,26 +1,28 @@
-import * as chai from 'chai';
+import {beforeEach, describe, expect, it} from 'vitest';
 
 import {GeoFirestore} from '../src/GeoFirestore';
 import {initializeApp, sanitizeSetOptions} from '../src/utils';
-import {dummySetOptions, firestore} from './common';
-
-const expect = chai.expect;
+import {beforeEachHelper, dummySetOptions, firestore} from './common';
 
 describe('Utils Tests:', () => {
+  beforeEach(async () => {
+    await beforeEachHelper();
+  });
+
   describe('Initialize App:', () => {
     it('initializeApp() returns new instance of GeoFirestore', () => {
-      expect(initializeApp(firestore)).to.be.instanceOf(GeoFirestore);
+      expect(initializeApp(firestore)).toBeInstanceOf(GeoFirestore);
     });
   });
 
   describe('Sanitize SetOptions:', () => {
     it('sanitizeSetOptions() removes firestore-invalid keys from SetOptions', () => {
       const {merge, mergeFields} = dummySetOptions;
-      expect(sanitizeSetOptions(dummySetOptions)).to.deep.equal({
+      expect(sanitizeSetOptions(dummySetOptions)).toEqual({
         merge,
         mergeFields,
       });
-      expect(sanitizeSetOptions(dummySetOptions).customKey).to.be.undefined;
+      expect(sanitizeSetOptions(dummySetOptions).customKey).toBeUndefined();
     });
   });
 });

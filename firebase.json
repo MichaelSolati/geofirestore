@@ -1,8 +1,21 @@
 {
-  "hosting": {
-    "public": "docs",
-    "predeploy": "npm run docs && cp -a ./examples/ ./docs/"
-  },
+  "hosting": [
+    {
+      "target": "geofirestore",
+      "public": "packages/geofirestore/docs",
+      "predeploy": [
+        "npm run docs --workspace=geofirestore",
+        "cp -a ./examples/. ./packages/geofirestore/docs/"
+      ]
+    },
+    {
+      "target": "geofirestore-core",
+      "public": "packages/core/docs",
+      "predeploy": [
+        "npm run docs --workspace=geofirestore-core"
+      ]
+    }
+  ],
   "emulators": {
     "firestore": {
       "port": 8080

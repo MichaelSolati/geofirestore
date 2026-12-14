@@ -1,14 +1,13 @@
-import * as chai from 'chai';
 import {hash} from 'geokit';
-import {invalidDocumentData, validDocumentData} from './common';
+import {describe, expect, it} from 'vitest';
+
 import {
   encodeDocumentAdd,
   encodeDocumentSet,
   encodeDocumentUpdate,
   encodeGeoDocument,
 } from '../src/api/encode';
-
-const expect = chai.expect;
+import {invalidDocumentData, validDocumentData} from './common';
 
 describe('Encode Tests:', () => {
   describe('Encode Document Add:', () => {
@@ -25,7 +24,7 @@ describe('Encode Tests:', () => {
             geopoint: data.coordinates,
           },
         };
-        expect(encodeDocumentAdd(data)).to.deep.equal(doc);
+        expect(encodeDocumentAdd(data)).toEqual(doc);
       });
     });
 
@@ -44,13 +43,13 @@ describe('Encode Tests:', () => {
             geopoint: data.geopoint,
           },
         };
-        expect(encodeDocumentAdd(data, 'geopoint')).to.deep.equal(doc);
+        expect(encodeDocumentAdd(data, 'geopoint')).toEqual(doc);
       });
     });
 
     it('encodeDocumentAdd() throws error with invalid document', () => {
       invalidDocumentData().forEach(data => {
-        expect(() => encodeDocumentAdd(data)).to.throw();
+        expect(() => encodeDocumentAdd(data)).toThrow();
       });
     });
   });
@@ -69,7 +68,7 @@ describe('Encode Tests:', () => {
             geopoint: data.coordinates,
           },
         };
-        expect(encodeDocumentSet(data)).to.deep.equal(doc);
+        expect(encodeDocumentSet(data)).toEqual(doc);
       });
     });
 
@@ -91,21 +90,21 @@ describe('Encode Tests:', () => {
         expect(
           encodeDocumentSet(data, {
             customKey: 'geopoint',
-          })
-        ).to.deep.equal(doc);
+          }),
+        ).toEqual(doc);
       });
     });
 
     it('encodeDocumentSet() encodes DocumentData with no GeoPoint', () => {
       validDocumentData().forEach(data => {
         delete data.coordinates;
-        expect(encodeDocumentSet(data, {merge: true})).to.deep.equal(data);
+        expect(encodeDocumentSet(data, {merge: true})).toEqual(data);
       });
     });
 
     it('encodeDocumentSet() throws error with invalid document', () => {
       invalidDocumentData().forEach(data => {
-        expect(() => encodeDocumentSet(data)).to.throw();
+        expect(() => encodeDocumentSet(data)).toThrow();
       });
     });
   });
@@ -124,7 +123,7 @@ describe('Encode Tests:', () => {
             geopoint: data.coordinates,
           },
         };
-        expect(encodeDocumentUpdate(data)).to.deep.equal(doc);
+        expect(encodeDocumentUpdate(data)).toEqual(doc);
       });
     });
 
@@ -143,20 +142,20 @@ describe('Encode Tests:', () => {
             geopoint: data.geopoint,
           },
         };
-        expect(encodeDocumentUpdate(data, 'geopoint')).to.deep.equal(doc);
+        expect(encodeDocumentUpdate(data, 'geopoint')).toEqual(doc);
       });
     });
 
     it('encodeDocumentUpdate() encodes DocumentData with no GeoPoint', () => {
       validDocumentData().forEach(data => {
         delete data.coordinates;
-        expect(encodeDocumentUpdate(data)).to.deep.equal(data);
+        expect(encodeDocumentUpdate(data)).toEqual(data);
       });
     });
 
     it('encodeDocumentUpdate() throws error with invalid document', () => {
       invalidDocumentData().forEach(data => {
-        expect(() => encodeDocumentUpdate(data)).to.throw();
+        expect(() => encodeDocumentUpdate(data)).toThrow();
       });
     });
   });
@@ -175,7 +174,7 @@ describe('Encode Tests:', () => {
             geopoint: data.coordinates,
           },
         };
-        expect(encodeGeoDocument(data.coordinates, data)).to.deep.equal(doc);
+        expect(encodeGeoDocument(data.coordinates, data)).toEqual(doc);
       });
     });
   });

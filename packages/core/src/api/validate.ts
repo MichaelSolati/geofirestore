@@ -1,4 +1,5 @@
 import {validateHash} from 'geokit';
+
 import {GeoFirestoreTypes} from '../definitions';
 
 /**
@@ -10,7 +11,7 @@ import {GeoFirestoreTypes} from '../definitions';
  */
 export function validateGeoDocument(
   documentData: GeoFirestoreTypes.GeoDocumentData,
-  flag = false
+  flag = false,
 ): boolean {
   let error: string;
 
@@ -63,7 +64,7 @@ export function validateLimit(limit: number, flag = false): boolean {
  */
 export function validateLocation(
   location: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint,
-  flag = false
+  flag = false,
 ): boolean {
   let error: string;
 
@@ -103,7 +104,7 @@ export function validateLocation(
  */
 export function validateQueryCriteria(
   newQueryCriteria: GeoFirestoreTypes.QueryCriteria,
-  requireCenterAndRadius = false
+  requireCenterAndRadius = false,
 ): void {
   if (typeof newQueryCriteria !== 'object') {
     throw new Error('QueryCriteria must be an object');
@@ -118,7 +119,7 @@ export function validateQueryCriteria(
       typeof newQueryCriteria.radius === 'undefined')
   ) {
     throw new Error(
-      'QueryCriteria for a new query must contain both a center and a radius'
+      'QueryCriteria for a new query must contain both a center and a radius',
     );
   }
 
@@ -127,7 +128,7 @@ export function validateQueryCriteria(
   for (const key of keys) {
     if (!['center', 'radius', 'limit'].includes(key)) {
       throw new Error(
-        "Unexpected attribute '" + key + "' found in query criteria"
+        "Unexpected attribute '" + key + "' found in query criteria",
       );
     }
   }

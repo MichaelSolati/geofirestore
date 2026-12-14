@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "geofirestore"
+  },
+  "targets": {
+    "geofirestore": {
+      "hosting": {
+        "geofirestore": [
+          "geofirestore"
+        ],
+        "geofirestore-core": [
+          "geofirestore-core"
+        ]
+      }
+    }
   }
 }

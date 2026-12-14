@@ -1,7 +1,8 @@
 import {hash} from 'geokit';
-import {validateLocation} from './validate';
+
 import {GeoFirestoreTypes} from '../definitions';
 import {findGeoPoint} from '../utils';
+import {validateLocation} from './validate';
 
 /**
  * Encodes a Firestore Document to be added as a GeoDocument.
@@ -12,7 +13,7 @@ import {findGeoPoint} from '../utils';
  */
 export function encodeDocumentAdd(
   documentData: GeoFirestoreTypes.DocumentData,
-  customKey?: string
+  customKey?: string,
 ): GeoFirestoreTypes.GeoDocumentData {
   if (Object.prototype.toString.call(documentData) !== '[object Object]') {
     throw new Error('document must be an object');
@@ -30,7 +31,7 @@ export function encodeDocumentAdd(
  */
 export function encodeDocumentSet(
   documentData: GeoFirestoreTypes.DocumentData,
-  options?: GeoFirestoreTypes.SetOptions
+  options?: GeoFirestoreTypes.SetOptions,
 ): GeoFirestoreTypes.GeoDocumentData | GeoFirestoreTypes.DocumentData {
   if (Object.prototype.toString.call(documentData) !== '[object Object]') {
     throw new Error('document must be an object');
@@ -39,7 +40,7 @@ export function encodeDocumentSet(
   const geopoint = findGeoPoint(
     documentData,
     customKey,
-    options && (options.merge || !!options.mergeFields)
+    options && (options.merge || !!options.mergeFields),
   );
   return geopoint ? encodeGeoDocument(geopoint, documentData) : documentData;
 }
@@ -53,7 +54,7 @@ export function encodeDocumentSet(
  */
 export function encodeDocumentUpdate(
   documentData: GeoFirestoreTypes.UpdateData,
-  customKey?: string
+  customKey?: string,
 ): GeoFirestoreTypes.UpdateData {
   if (Object.prototype.toString.call(documentData) !== '[object Object]') {
     throw new Error('document must be an object');
@@ -71,7 +72,7 @@ export function encodeDocumentUpdate(
  */
 export function encodeGeoDocument(
   geopoint: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  documentData: GeoFirestoreTypes.DocumentData
+  documentData: GeoFirestoreTypes.DocumentData,
 ): GeoFirestoreTypes.GeoDocumentData {
   validateLocation(geopoint);
   const geohash = hash({
