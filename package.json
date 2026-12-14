@@ -1,7 +1,7 @@
 {
   "name": "geofirestore-monorepo",
   "private": true,
-  "version": "5.2.0",
+  "version": "5.2.1",
   "license": "MIT",
   "author": "Michael Solati <mkslt04@gmail.com>",
   "homepage": "https://geofirestore.com/",

@@ -1,3 +1,22 @@
+## [5.2.1](https://github.com/MichaelSolati/geofirestore/compare/v5.2.0...v5.2.1) (2026-12-14)
+
+### Features
+
+* add functions for `onSnapshot` and `get` for geoqueries ([e95be22](https://github.com/MichaelSolati/geofirestore/commit/e95be225de9c0f79b5988dfb83162a603cae0261))
+* **compat:** update dependencies and use firebase v9 compat ([#4](https://github.com/MichaelSolati/geofirestore/issues/4)) ([8fbcb74](https://github.com/MichaelSolati/geofirestore/commit/8fbcb74448a57895bdbeacc908b58b804dc74b03))
+* **encode:** add functions to encode a document ([7c31469](https://github.com/MichaelSolati/geofirestore/commit/7c314692d543824976588d2785108bc9c83c9412))
+* **firebase:** add support for firebase 8, fixes [#3](https://github.com/MichaelSolati/geofirestore/issues/3), fixes MichaelSolati/geofirestore-js[#198](https://github.com/MichaelSolati/geofirestore/issues/198) ([8c23840](https://github.com/MichaelSolati/geofirestore/commit/8c2384078ab4892d55f7b8380c330e35f72cfb3e))
+* **monorepo:** rebuild with geofirestore-core, slopgate, and release pipeline ([5c57f56](https://github.com/MichaelSolati/geofirestore/commit/5c57f56258a13eabd413ca47fce0dad1a8ea9b55))
+
+### Bug Fixes
+
+* **encodeGeoDocument:** clone object instead of mutating original, fixes [#1](https://github.com/MichaelSolati/geofirestore/issues/1) ([b6f64e7](https://github.com/MichaelSolati/geofirestore/commit/b6f64e7df172a92a1d9e85f391fa5d3e55348a2f))
+* include comments in `dist/**/*.d.ts` files ([eea05c5](https://github.com/MichaelSolati/geofirestore/commit/eea05c552dd2abb343df8de35c07c936500edce8))
+* re-add `@types/node` ([3c09503](https://github.com/MichaelSolati/geofirestore/commit/3c095036c69c6b8f613ad4f177874a92e4240e62))
+* **release:** reorder deploys ([72f3c9f](https://github.com/MichaelSolati/geofirestore/commit/72f3c9f57da2487a50b155e006f8f92356d207a1))
+* **release:** set `channelId` to `live` ([820605c](https://github.com/MichaelSolati/geofirestore/commit/820605c736e93e730ce6e2c7a6152c0b92fa003c))
+* **release:** set target for firebase deploy ([8eac660](https://github.com/MichaelSolati/geofirestore/commit/8eac66044af95d053fddf52a291e934dad514781))
+
 ### 5.2.0 (2022-05-09)
 
 ##### Build System / Dependencies

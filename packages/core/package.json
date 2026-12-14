@@ -1,6 +1,6 @@
 {
   "name": "geofirestore-core",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "description": "Lightweight location-based querying and encoding of Firebase Firestore Documents for geofirestore.",
   "license": "MIT",
   "author": "Michael Solati <mkslt04@gmail.com>",

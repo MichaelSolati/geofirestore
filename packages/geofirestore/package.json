@@ -1,6 +1,6 @@
 {
   "name": "geofirestore",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "description": "Location-based querying and filtering using Firebase's Firestore",
   "license": "MIT",
   "author": "Michael Solati <mkslt04@gmail.com>",
@@ -42,7 +42,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "geofirestore-core": "^5.2.0"
+    "geofirestore-core": "^5.2.1"
   },
   "keywords": [
     "geoquery",
