@@ -43,8 +43,8 @@
     "geokit": "^1.1.0"
   },
   "optionalDependencies": {
-    "@google-cloud/firestore": ">= 5.0.0 < 6.0.0",
-    "firebase": ">= 9.0.0 < 10.0.0"
+    "@google-cloud/firestore": ">= 5.0.0 < 10.0.0",
+    "firebase": ">= 9.0.0 < 14.0.0"
   },
   "keywords": [
     "geoquery",
