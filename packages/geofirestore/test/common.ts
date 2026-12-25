@@ -5,7 +5,11 @@ import {encodeDocumentAdd} from 'geofirestore-core';
 import {distance} from 'geokit';
 import {expect} from 'vitest';
 
-import {GeoCollectionReference, GeoFirestore, GeoFirestoreTypes} from '../src';
+import {
+  GeoCollectionReference,
+  GeoFirestore,
+  type GeoFirestoreTypes,
+} from '../src';
 
 export const validDocumentData: () => GeoFirestoreTypes.DocumentData[] = () => [
   {coordinates: new firebase.firestore.GeoPoint(2, 3), count: 0},
@@ -233,8 +237,8 @@ export function stubDatabase(
 }
 
 export function calculateDistance(
-  location1: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
-  location2: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
+  location1: GeoFirestoreTypes.GeoPoint,
+  location2: GeoFirestoreTypes.GeoPoint,
 ): number {
   return distance(
     {lat: location1.latitude, lng: location1.longitude},

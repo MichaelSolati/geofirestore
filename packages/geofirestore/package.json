@@ -14,15 +14,37 @@
   "bugs": {
     "url": "https://github.com/MichaelSolati/geofirestore/issues"
   },
-  "main": "dist/index.cjs.js",
-  "browser": "dist/geofirestore.js",
-  "module": "dist/index.esm.js",
-  "typings": "dist/index.d.ts",
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./web": {
+      "import": {
+        "types": "./dist/web.d.ts",
+        "default": "./dist/web.js"
+      },
+      "require": {
+        "types": "./dist/web.d.cts",
+        "default": "./dist/web.cjs"
+      }
+    }
+  },
   "files": [
     "dist/**",
     "LICENSE.md",
-    "README.md",
-    "postinstall.js"
+    "README.md"
   ],
   "engines": {
     "node": ">=22.0.0"
@@ -31,9 +53,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf ./dist && rollup -c rollup.config.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
-    "docs": "typedoc --out docs/ src/index.ts",
-    "postinstall": "node postinstall.js",
+    "build": "rimraf ./dist && vite build",
+    "docs": "typedoc --out docs/ src/index.ts src/web.ts",
     "lint:gts": "gts lint \"**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}\"",
     "lint:types": "tsc --noEmit",
     "lint": "run-s -c \"lint:*\"",
@@ -43,6 +64,18 @@
   },
   "dependencies": {
     "geofirestore-core": "^5.2.1"
+  },
+  "peerDependencies": {
+    "@google-cloud/firestore": "^8.0.0 || ^9.0.0",
+    "firebase": "^12.0.0 || ^13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@google-cloud/firestore": {
+      "optional": true
+    },
+    "firebase": {
+      "optional": true
+    }
   },
   "keywords": [
     "geoquery",

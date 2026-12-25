@@ -6,4 +6,4 @@ export {GeoQuery} from './GeoQuery';
 export {GeoTransaction} from './GeoTransaction';
 export {GeoWriteBatch} from './GeoWriteBatch';
 export {initializeApp} from './utils';
-export {GeoFirestoreTypes} from 'geofirestore-core';
+export {type GeoFirestoreTypes} from 'geofirestore-core';

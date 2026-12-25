@@ -1,4 +1,4 @@
-import {GeoFirestoreTypes} from 'geofirestore-core';
+import {type GeoFirestoreTypes} from 'geofirestore-core';
 
 import {GeoCollectionReference} from './GeoCollectionReference';
 import {GeoDocumentReference} from './GeoDocumentReference';
@@ -12,18 +12,14 @@ export class GeoFirestore {
   /**
    * @param _firestore Firestore represents a Firestore Database and is the entry point for all Firestore operations.
    */
-  constructor(
-    private _firestore:
-      GeoFirestoreTypes.web.Firestore | GeoFirestoreTypes.cloud.Firestore,
-  ) {
+  constructor(private _firestore: GeoFirestoreTypes.NativeFirestore) {
     if (Object.prototype.toString.call(_firestore) !== '[object Object]') {
       throw new Error('Firestore must be an instance of Firestore');
     }
   }
 
   /** The native `Firestore` instance. */
-  get native():
-    GeoFirestoreTypes.cloud.Firestore | GeoFirestoreTypes.web.Firestore {
+  get native(): GeoFirestoreTypes.NativeFirestore {
     return this._firestore;
   }
 
@@ -112,11 +108,9 @@ export class GeoFirestore {
    */
   runTransaction(
     updateFunction: (
-      transaction:
-        GeoFirestoreTypes.cloud.Transaction | GeoFirestoreTypes.web.Transaction,
+      transaction: GeoFirestoreTypes.NativeTransaction,
     ) => Promise<any>,
   ): Promise<any> {
-    const firestore = this._firestore as GeoFirestoreTypes.cloud.Firestore;
-    return firestore.runTransaction(updateFunction);
+    return this._firestore.runTransaction(updateFunction);
   }
 }

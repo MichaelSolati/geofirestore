@@ -1,4 +1,4 @@
-import {GeoFirestoreTypes} from 'geofirestore-core';
+import {type GeoFirestoreTypes} from 'geofirestore-core';
 
 import {GeoFirestore} from './GeoFirestore';
 
@@ -8,8 +8,7 @@ import {GeoFirestore} from './GeoFirestore';
  * @return GeoFirestore instance.
  */
 export function initializeApp(
-  firestore:
-    GeoFirestoreTypes.web.Firestore | GeoFirestoreTypes.cloud.Firestore,
+  firestore: GeoFirestoreTypes.NativeFirestore,
 ): GeoFirestore {
   return new GeoFirestore(firestore);
 }

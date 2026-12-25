@@ -1,7 +1,7 @@
 import {
   encodeDocumentSet,
   encodeDocumentUpdate,
-  GeoFirestoreTypes,
+  type GeoFirestoreTypes,
 } from 'geofirestore-core';
 
 import {GeoCollectionReference} from './GeoCollectionReference';
@@ -15,32 +15,19 @@ import {sanitizeSetOptions} from './utils';
  * `CollectionReference` to a subcollection.
  */
 export class GeoDocumentReference {
-  private _isWeb: boolean;
-
   /**
    * @param _document The `DocumentReference` instance.
    */
-  constructor(
-    private _document:
-      | GeoFirestoreTypes.cloud.DocumentReference
-      | GeoFirestoreTypes.web.DocumentReference,
-  ) {
+  constructor(private _document: GeoFirestoreTypes.NativeDocumentReference) {
     if (Object.prototype.toString.call(_document) !== '[object Object]') {
       throw new Error(
         'DocumentReference must be an instance of a Firestore DocumentReference',
       );
     }
-    this._isWeb =
-      Object.prototype.toString.call(
-        (_document as GeoFirestoreTypes.web.DocumentReference).firestore
-          .enablePersistence,
-      ) === '[object Function]';
   }
 
   /** The native `DocumentReference` instance. */
-  get native():
-    | GeoFirestoreTypes.cloud.DocumentReference
-    | GeoFirestoreTypes.web.DocumentReference {
+  get native(): GeoFirestoreTypes.NativeDocumentReference {
     return this._document;
   }
 
@@ -72,7 +59,7 @@ export class GeoDocumentReference {
       onError: (error: Error) => void = () => {},
     ) => {
       const document = this
-        ._document as GeoFirestoreTypes.web.DocumentReference;
+        ._document as GeoFirestoreTypes.NativeDocumentReference;
       return document.onSnapshot(
         snapshot => onNext(new GeoDocumentSnapshot(snapshot)),
         error => onError(error),
@@ -113,7 +100,7 @@ export class GeoDocumentReference {
    * offline).
    */
   delete(): Promise<void> {
-    return (this._document as GeoFirestoreTypes.web.DocumentReference)
+    return (this._document as GeoFirestoreTypes.NativeDocumentReference)
       .delete()
       .then((): void => null);
   }
@@ -128,12 +115,11 @@ export class GeoDocumentReference {
    * @return A Promise resolved with a GeoDocumentSnapshot containing the current document contents.
    */
   get(
-    options: GeoFirestoreTypes.web.GetOptions = {source: 'default'},
+    options: GeoFirestoreTypes.GetOptions = {source: 'default'},
   ): Promise<GeoDocumentSnapshot> {
-    const get = this._isWeb
-      ? (this._document as GeoFirestoreTypes.web.DocumentReference).get(options)
-      : (this._document as GeoFirestoreTypes.web.DocumentReference).get();
-    return get.then(snapshot => new GeoDocumentSnapshot(snapshot));
+    return this._document
+      .get(options)
+      .then(snapshot => new GeoDocumentSnapshot(snapshot));
   }
 
   /**
@@ -143,10 +129,7 @@ export class GeoDocumentReference {
    * @return true if this `DocumentReference` or `GeoDocumentReference` is equal to the provided one.
    */
   isEqual(
-    other:
-      | GeoDocumentReference
-      | GeoFirestoreTypes.cloud.DocumentReference
-      | GeoFirestoreTypes.web.DocumentReference,
+    other: GeoDocumentReference | GeoFirestoreTypes.NativeDocumentReference,
   ): boolean {
     const ref: any =
       other instanceof GeoDocumentReference ? other['_document'] : other;
@@ -165,7 +148,7 @@ export class GeoDocumentReference {
     documentData: GeoFirestoreTypes.DocumentData,
     options?: GeoFirestoreTypes.SetOptions,
   ): Promise<void> {
-    return (this._document as GeoFirestoreTypes.web.DocumentReference)
+    return (this._document as GeoFirestoreTypes.NativeDocumentReference)
       .set(
         encodeDocumentSet(documentData, options),
         sanitizeSetOptions(options),
@@ -186,7 +169,7 @@ export class GeoDocumentReference {
     data: GeoFirestoreTypes.UpdateData,
     customKey?: string,
   ): Promise<void> {
-    return (this._document as GeoFirestoreTypes.web.DocumentReference)
+    return (this._document as GeoFirestoreTypes.NativeDocumentReference)
       .update(encodeDocumentUpdate(data, customKey))
       .then((): void => null);
   }

@@ -1,57 +1,74 @@
-import {GeoFirestoreTypes} from '../definitions';
+import {
+  type GeoQueryAdapter,
+  methodAdapter,
+  snapshotDocChanges,
+} from '../adapter';
+import {type GeoFirestoreTypes} from '../definitions';
 import {calculateDistance, generateQuery} from '../utils';
 import {GeoQuerySnapshot} from './snapshot';
 import {validateGeoDocument, validateQueryCriteria} from './validate';
 
 interface DocMap {
-  change: GeoFirestoreTypes.web.DocumentChange;
+  change: GeoFirestoreTypes.NativeDocumentChange;
   distance: number;
   emitted: boolean;
 }
 
 /**
- * Executes a query and returns the result(s) as a GeoQuerySnapshot.
+ * Creates a `geoQueryOnSnapshot` function for the Firestore SDK `adapter` describes.
  *
- * WEB CLIENT ONLY
- * Note: By default, get() attempts to provide up-to-date data when possible by waiting for data from the server, but it may return
- * cached data or fail if you are offline and the server cannot be reached. This behavior can be altered via the `GetOptions` parameter.
- *
- * @param query The Firestore Query instance.
- * @param queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
+ * @param adapter The adapter of the Firestore SDK the queries belong to.
  */
-export function geoQueryOnSnapshot(
-  query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
-  queryCriteria: GeoFirestoreTypes.QueryCriteria,
-): (
-  onNext: (snapshot: GeoQuerySnapshot) => void,
-  onError?: (error: Error) => void,
-) => () => void {
+export function createGeoQueryOnSnapshot<Q>(adapter: GeoQueryAdapter<Q>) {
+  /**
+   * Returns a function that subscribes to a query and emits its result(s) as GeoQuerySnapshots.
+   *
+   * @param query The Firestore Query instance.
+   * @param queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
+   */
   return (
+    query: Q,
+    queryCriteria: GeoFirestoreTypes.QueryCriteria,
+  ): ((
     onNext: (snapshot: GeoQuerySnapshot) => void,
-    onError: (error: Error) => void = () => {},
-  ): (() => void) => {
-    if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
-      return new GeoQueryOnSnapshot(
-        generateQuery(query, queryCriteria),
-        queryCriteria,
-        onNext,
-        onError,
-      ).unsubscribe();
-    } else {
-      query = queryCriteria.limit ? query.limit(queryCriteria.limit) : query;
-      return (query as GeoFirestoreTypes.web.Query).onSnapshot(
+    onError?: (error: Error) => void,
+  ) => () => void) => {
+    return (
+      onNext: (snapshot: GeoQuerySnapshot) => void,
+      onError: (error: Error) => void = () => {},
+    ): (() => void) => {
+      if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
+        return new GeoQueryOnSnapshot(
+          generateQuery(query, queryCriteria, adapter),
+          queryCriteria,
+          adapter,
+          onNext,
+          onError,
+        ).unsubscribe();
+      }
+
+      const limited = queryCriteria.limit
+        ? adapter.limit(query, queryCriteria.limit)
+        : query;
+      return adapter.onSnapshot(
+        limited,
         snapshot => onNext(new GeoQuerySnapshot(snapshot)),
         onError,
       );
-    }
+    };
   };
 }
+
+/**
+ * Subscribes to a query of a namespaced SDK (`firebase/compat` or `@google-cloud/firestore`).
+ */
+export const geoQueryOnSnapshot = createGeoQueryOnSnapshot(methodAdapter);
 
 /**
  * A `GeoJoinerOnSnapshot` subscribes and aggregates multiple `onSnapshot` listeners
  * while filtering out documents not in query radius.
  */
-export class GeoQueryOnSnapshot {
+export class GeoQueryOnSnapshot<Q = GeoFirestoreTypes.NativeQuery> {
   private _docs: Map<string, DocMap> = new Map();
   private _error: Error;
   private _firstRoundResolved = false;
@@ -63,20 +80,23 @@ export class GeoQueryOnSnapshot {
 
   /**
    * @param _queries An array of Firestore Queries to aggregate.
+   * @param _adapter The adapter of the Firestore SDK the queries belong to.
    * @param _queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
    * @param _onNext A callback to be called every time a new `QuerySnapshot` is available.
    * @param _onError A callback to be called if the listen fails or is cancelled. No further callbacks will occur.
    */
   constructor(
-    private _queries: GeoFirestoreTypes.web.Query[],
+    private _queries: Q[],
     private _queryCriteria: GeoFirestoreTypes.QueryCriteria,
+    private _adapter: GeoQueryAdapter<Q>,
     private _onNext: (snapshot: GeoQuerySnapshot) => void,
     private _onError: (error: Error) => void = () => {},
   ) {
     validateQueryCriteria(_queryCriteria);
     this._queriesResolved = new Array(_queries.length).fill(0);
-    _queries.forEach((value: GeoFirestoreTypes.web.Query, index) => {
-      const subscription = value.onSnapshot(
+    _queries.forEach((value: Q, index) => {
+      const subscription = _adapter.onSnapshot(
+        value,
         snapshot => this._processSnapshot(snapshot, index),
         error => (this._error = error),
       );
@@ -131,7 +151,7 @@ export class GeoQueryOnSnapshot {
     let deductIndexBy = 0;
     const docChanges = Array.from(this._docs.values()).map(
       (value: DocMap, index: number) => {
-        const result: GeoFirestoreTypes.web.DocumentChange = {
+        const result: GeoFirestoreTypes.NativeDocumentChange = {
           type: value.change.type,
           doc: value.change.doc,
           oldIndex: value.emitted ? value.change.newIndex : -1,
@@ -173,7 +193,7 @@ export class GeoQueryOnSnapshot {
               }
               return reduced;
             }, []),
-        } as GeoFirestoreTypes.web.QuerySnapshot,
+        } as GeoFirestoreTypes.NativeQuerySnapshot,
         this._queryCriteria.center,
       ),
     );
@@ -203,12 +223,10 @@ export class GeoQueryOnSnapshot {
    * @param index Index of query who's snapshot has been triggered.
    */
   private _processSnapshot(
-    snapshot: GeoFirestoreTypes.web.QuerySnapshot,
+    snapshot: GeoFirestoreTypes.NativeQuerySnapshot,
     index: number,
   ): void {
-    const docChanges = Array.isArray(snapshot.docChanges)
-      ? (snapshot.docChanges as any as GeoFirestoreTypes.web.DocumentChange[])
-      : snapshot.docChanges();
+    const docChanges = snapshotDocChanges(snapshot);
     if (!this._firstRoundResolved) this._queriesResolved[index] = 1;
     if (docChanges.length) {
       // Snapshot has data, key during first snapshot

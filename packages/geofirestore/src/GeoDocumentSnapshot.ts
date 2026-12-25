@@ -1,4 +1,4 @@
-import {GeoFirestoreTypes} from 'geofirestore-core';
+import {type GeoFirestoreTypes, snapshotExists} from 'geofirestore-core';
 
 import {GeoDocumentReference} from './GeoDocumentReference';
 
@@ -10,38 +10,25 @@ import {GeoDocumentReference} from './GeoDocumentReference';
  * property to explicitly verify a document's existence.
  */
 export class GeoDocumentSnapshot {
-  private _isWeb: boolean;
-
   /**
    * @param _snapshot The `DocumentSnapshot` instance.
    */
-  constructor(
-    private _snapshot:
-      | GeoFirestoreTypes.cloud.DocumentSnapshot
-      | GeoFirestoreTypes.web.DocumentSnapshot,
-  ) {
+  constructor(private _snapshot: GeoFirestoreTypes.NativeDocumentSnapshot) {
     if (Object.prototype.toString.call(_snapshot) !== '[object Object]') {
       throw new Error(
         'DocumentSnapshot must be an instance of a Firestore DocumentSnapshot',
       );
     }
-    this._isWeb =
-      Object.prototype.toString.call(
-        (_snapshot as GeoFirestoreTypes.web.DocumentSnapshot).ref.firestore
-          .enablePersistence,
-      ) === '[object Function]';
   }
 
   /** The native `DocumentSnapshot` instance. */
-  get native():
-    | GeoFirestoreTypes.cloud.DocumentSnapshot
-    | GeoFirestoreTypes.web.DocumentSnapshot {
+  get native(): GeoFirestoreTypes.NativeDocumentSnapshot {
     return this._snapshot;
   }
 
   /** True if the document exists. */
   get exists(): boolean {
-    return this._snapshot.exists;
+    return snapshotExists(this._snapshot);
   }
 
   /**
@@ -69,13 +56,7 @@ export class GeoDocumentSnapshot {
   data(
     options?: GeoFirestoreTypes.SnapshotOptions,
   ): GeoFirestoreTypes.GeoDocumentData | undefined {
-    const documentData =
-      this._isWeb && options
-        ? (this._snapshot as GeoFirestoreTypes.web.DocumentSnapshot).data(
-            options,
-          )
-        : this._snapshot.data();
-    return documentData as GeoFirestoreTypes.GeoDocumentData;
+    return this._snapshot.data(options) as GeoFirestoreTypes.GeoDocumentData;
   }
 
   /**
@@ -90,18 +71,10 @@ export class GeoDocumentSnapshot {
    * @return The data at the specified field location or undefined if no such field exists in the document.
    */
   get(
-    fieldPath:
-      | string
-      | GeoFirestoreTypes.cloud.FieldPath
-      | GeoFirestoreTypes.web.FieldPath,
+    fieldPath: string | GeoFirestoreTypes.FieldPath,
     options?: GeoFirestoreTypes.SnapshotOptions,
   ): any {
-    return this._isWeb && options
-      ? (this._snapshot as GeoFirestoreTypes.web.DocumentSnapshot).get(
-          fieldPath,
-          options,
-        )
-      : this._snapshot.get(fieldPath);
+    return this._snapshot.get(fieldPath, options);
   }
 
   /**
@@ -111,10 +84,7 @@ export class GeoDocumentSnapshot {
    * @return true if this `GeoDocumentSnapshot` is equal to the provided one.
    */
   isEqual(
-    other:
-      | GeoDocumentSnapshot
-      | GeoFirestoreTypes.cloud.DocumentSnapshot
-      | GeoFirestoreTypes.web.DocumentSnapshot,
+    other: GeoDocumentSnapshot | GeoFirestoreTypes.NativeDocumentSnapshot,
   ): boolean {
     const ref: any =
       other instanceof GeoDocumentSnapshot ? other['_snapshot'] : other;

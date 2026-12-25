@@ -2,7 +2,16 @@ const gts = require('gts');
 const simpleImportSort = require('eslint-plugin-simple-import-sort');
 
 module.exports = [
-  {ignores: ['build/', 'dist/', 'coverage/', '**/node_modules/', 'docs/']},
+  {
+    ignores: [
+      'build/',
+      'dist/',
+      'coverage/',
+      '**/node_modules/',
+      'docs/',
+      'vite.config.ts',
+    ],
+  },
   ...gts,
   {
     plugins: {'simple-import-sort': simpleImportSort},

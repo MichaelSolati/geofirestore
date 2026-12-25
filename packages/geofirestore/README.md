@@ -36,17 +36,27 @@ You can install GeoFirestore via npm:
 npm install geofirestore
 ```
 
-Or you can use GeoFirestore via CDN:
+GeoFirestore ships ES modules and CommonJS. It no longer ships a script-tag (UMD) bundle. In a browser without a bundler, import it from an ESM CDN:
 
 ```HTML
-<script src="https://unpkg.com/geofirestore/dist/geofirestore.js"></script>
+<script type="module">
+  import {geoGetDocs} from 'https://esm.sh/geofirestore/web';
+</script>
 ```
 
 ### Firebase Dependencies
 
-If using this library in a Node.js environment, please install `@google-cloud/firestore` with a version >= 5.0.0 and a version < 6.0.0.
+Install the Firestore SDK you use. Both are optional peer dependencies:
 
-If using this library in a browser environment, please install `firebase` with a version >= 9.0.0 and a version < 10.0.0. Currently this library only works with the Firebase Compat library. Support for the Firebase Modular library is coming down the road.
+- `firebase` `^12.0.0 || ^13.0.0` for browsers and Node.js apps that use the Firebase JS SDK.
+- `@google-cloud/firestore` `^8.0.0 || ^9.0.0` for server-side code.
+
+Which entry point you import depends on the SDK API you use:
+
+| You use                                    | Import from          | API                               |
+| ------------------------------------------ | -------------------- | --------------------------------- |
+| Modular Firebase SDK (`firebase/firestore`) | `geofirestore/web`   | Functions such as `geoSetDoc()`   |
+| `firebase/compat` or `@google-cloud/firestore` | `geofirestore`       | `GeoFirestore` classes            |
 
 ## Example Usage
 
@@ -60,42 +70,61 @@ You can find a full list of our demos and view the code for each of them in the 
 
 Full documentation is available at [https://geofirestore.com](https://geofirestore.com). It mostly provides the same functionality as the Firestore library, in almost the same way as the Firestore library. Many questions can be addressed by looking at the [Firestore docs](https://firebase.google.com/docs/firestore/). However there are a few differences, and below is a little example of how to make a location based query.
 
+With the modular Firebase SDK:
+
+```TypeScript
+import {initializeApp} from 'firebase/app';
+import {collection, doc, getFirestore, GeoPoint} from 'firebase/firestore';
+import {geoGetDocs, geoSetDoc} from 'geofirestore/web';
+
+const firestore = getFirestore(initializeApp({
+  // ...
+}));
+const restaurants = collection(firestore, 'restaurants');
+
+// Add a GeoDocument. The coordinates field must be a GeoPoint!
+await geoSetDoc(doc(restaurants, 'geofirestore'), {
+  name: 'Geofirestore',
+  score: 100,
+  coordinates: new GeoPoint(40.7589, -73.9851),
+});
+
+// Query near a location. The radius is in kilometers.
+const snapshot = await geoGetDocs(restaurants, {
+  center: new GeoPoint(40.7589, -73.9851),
+  radius: 1000,
+});
+console.log(snapshot.docs);
+```
+
+Use `geoOnSnapshot(query, criteria)(onNext, onError)` for realtime results, and `geoAddDoc()`, `geoUpdateDoc()`, `geoSet()` and `geoUpdate()` for the other writes. `geoSet()` and `geoUpdate()` take a write batch or a transaction as their first argument.
+
+With `firebase/compat` or `@google-cloud/firestore`:
+
 ```TypeScript
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
-import * as geofirestore from 'geofirestore';
+import {initializeApp} from 'geofirestore';
 
-
-// Initialize the Firebase SDK
 firebase.initializeApp({
   // ...
 });
 
-// Create a Firestore reference
-const firestore = firebase.firestore();
+const geofirestore = initializeApp(firebase.firestore());
+const geocollection = geofirestore.collection('restaurants');
 
-// Create a GeoFirestore reference
-const GeoFirestore = geofirestore.initializeApp(firestore);
-
-// Create a GeoCollection reference
-const geocollection = GeoFirestore.collection('restaurants');
-
-// Add a GeoDocument to a GeoCollection
 geocollection.add({
   name: 'Geofirestore',
   score: 100,
-  // The coordinates field must be a GeoPoint!
-  coordinates: new firebase.firestore.GeoPoint(40.7589, -73.9851)
-})
-
-// Create a GeoQuery based on a location
-const query = geocollection.near({ center: new firebase.firestore.GeoPoint(40.7589, -73.9851), radius: 1000 });
-
-// Get query (as Promise)
-query.get().then((value) => {
-  // All GeoDocument returned by GeoQuery, like the GeoDocument added above
-  console.log(value.docs);
+  coordinates: new firebase.firestore.GeoPoint(40.7589, -73.9851),
 });
+
+const query = geocollection.near({
+  center: new firebase.firestore.GeoPoint(40.7589, -73.9851),
+  radius: 1000,
+});
+
+query.get().then(value => console.log(value.docs));
 ```
 
 Simple. Easy. And very similar with how Firestore handles a `get` from a Firestore `Query`. The difference being the added ability to say query `near` a `center` point, with a set `radius` in kilometers.
@@ -142,6 +171,10 @@ match /collection/{key} {
 ### `limit()`
 
 The `limit` filtering method is exposed through GeoFirestore, however there are some unique considerations when using it. Limits on geoqueries are applied based on the distance from the center. Geoqueries require an aggregation of queries. When performing a geoquery the library applies the limit on the client. This may mean you are loading to the client more documents then you intended. Use with this performance limitation in mind.
+
+## Upgrading
+
+Version 6 requires `firebase` 12 or later, or `@google-cloud/firestore` 8 or later, and drops the UMD bundle. See [MIGRATION.md](https://github.com/MichaelSolati/geofirestore/blob/main/MIGRATION.md).
 
 ## Contributing
 

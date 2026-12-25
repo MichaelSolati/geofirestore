@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
+import {methodAdapter} from '../src/adapter';
 import {encodeDocumentAdd} from '../src/api/encode';
 import {GeoQueryOnSnapshot} from '../src/api/query-on-snapshot';
 import {
@@ -25,7 +26,13 @@ describe('GeoQueryOnSnapshot Tests:', () => {
       await stubCollection();
       invalidQueryCriterias().forEach(criteria => {
         expect(
-          () => new GeoQueryOnSnapshot([collection], criteria, () => {}),
+          () =>
+            new GeoQueryOnSnapshot(
+              [collection],
+              criteria,
+              methodAdapter,
+              () => {},
+            ),
         ).toThrow();
       });
     });
@@ -38,6 +45,7 @@ describe('GeoQueryOnSnapshot Tests:', () => {
             const instance = new GeoQueryOnSnapshot(
               [collection],
               criteria,
+              methodAdapter,
               () => {},
               () => {},
             );
@@ -57,6 +65,7 @@ describe('GeoQueryOnSnapshot Tests:', () => {
         const instance = new GeoQueryOnSnapshot(
           [collection],
           validQueryCriterias()[0],
+          methodAdapter,
           () => {
             if (!timer) {
               instance.unsubscribe()();
