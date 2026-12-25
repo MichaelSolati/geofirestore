@@ -334,23 +334,6 @@ describe('GeoDocumentReference Tests:', () => {
       });
     });
 
-    it('get() returns a document, when not on web', async () => {
-      const documentReference = geocollection.doc('loc0');
-      documentReference['_isWeb'] = false;
-      await documentReference.set({
-        coordinates: new firebase.firestore.GeoPoint(0, 0),
-      });
-      const doc = await documentReference.get();
-      expect(doc.exists).toBe(true);
-      expect(doc.data()).toEqual({
-        g: {
-          geohash: '7zzzzzzzzz',
-          geopoint: new firebase.firestore.GeoPoint(0, 0),
-        },
-        coordinates: new firebase.firestore.GeoPoint(0, 0),
-      });
-    });
-
     it('get() returns a document from server (web only)', async () => {
       const documentReference = geocollection.doc('loc1');
       await documentReference.set({

@@ -3,7 +3,7 @@ import 'firebase/compat/firestore';
 import firebase from 'firebase/compat/app';
 
 import {encodeDocumentAdd} from '../src/api/encode';
-import {GeoFirestoreTypes} from '../src/definitions';
+import {type GeoFirestoreTypes} from '../src/definitions';
 
 export let firestore: firebase.firestore.Firestore;
 export let collection: firebase.firestore.CollectionReference;

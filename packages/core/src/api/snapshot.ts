@@ -1,4 +1,5 @@
-import {GeoFirestoreTypes} from '../definitions';
+import {snapshotDocChanges} from '../adapter';
+import {type GeoFirestoreTypes} from '../definitions';
 import {generateGeoQueryDocumentSnapshot} from '../utils';
 import {validateLocation} from './validate';
 
@@ -17,11 +18,8 @@ export class GeoQuerySnapshot {
    * @param geoQueryCriteria The center and radius of geo based queries.
    */
   constructor(
-    private _querySnapshot:
-      | GeoFirestoreTypes.web.QuerySnapshot
-      | GeoFirestoreTypes.cloud.QuerySnapshot,
-    private _center?:
-      GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
+    private _querySnapshot: GeoFirestoreTypes.NativeQuerySnapshot,
+    private _center?: GeoFirestoreTypes.GeoPoint,
   ) {
     if (_center) {
       // Validate the _center coordinates
@@ -29,16 +27,14 @@ export class GeoQuerySnapshot {
     }
 
     this._docs = (
-      _querySnapshot as GeoFirestoreTypes.cloud.QuerySnapshot
-    ).docs.map((snapshot: GeoFirestoreTypes.cloud.QueryDocumentSnapshot) =>
+      _querySnapshot as GeoFirestoreTypes.NativeQuerySnapshot
+    ).docs.map((snapshot: GeoFirestoreTypes.NativeQueryDocumentSnapshot) =>
       generateGeoQueryDocumentSnapshot(snapshot, _center),
     );
   }
 
   /** The native `QuerySnapshot` instance. */
-  get native():
-    | GeoFirestoreTypes.cloud.QuerySnapshot
-    | GeoFirestoreTypes.web.QuerySnapshot {
+  get native(): GeoFirestoreTypes.NativeQuerySnapshot {
     return this._querySnapshot;
   }
 
@@ -65,12 +61,8 @@ export class GeoQuerySnapshot {
    * @returns Array of DocumentChanges.
    */
   docChanges(): GeoFirestoreTypes.DocumentChange[] {
-    const docChanges = Array.isArray(this._querySnapshot.docChanges)
-      ? (this._querySnapshot
-          .docChanges as any as GeoFirestoreTypes.web.DocumentChange[])
-      : this._querySnapshot.docChanges();
-    return (docChanges as GeoFirestoreTypes.web.DocumentChange[]).map(
-      (change: GeoFirestoreTypes.web.DocumentChange) => {
+    return snapshotDocChanges(this._querySnapshot).map(
+      (change: GeoFirestoreTypes.NativeDocumentChange) => {
         return {
           doc: generateGeoQueryDocumentSnapshot(change.doc, this._center),
           newIndex: change.newIndex,

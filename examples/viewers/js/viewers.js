@@ -1,6 +1,27 @@
+import {initializeApp} from 'https://esm.sh/firebase@13.5.1/app';
+import {
+  collection,
+  doc,
+  getDoc,
+  getFirestore,
+  GeoPoint,
+} from 'https://esm.sh/firebase@13.5.1/firestore';
+import {
+  geoOnSnapshot,
+  geoSetDoc,
+  geoUpdateDoc,
+} from 'https://esm.sh/geofirestore/web?deps=firebase@13.5.1';
+import {distance, hash} from 'https://esm.sh/geokit@1.1.0';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88',
+  databaseURL: 'https://geofirestore.firebaseio.com',
+  projectId: 'geofirestore',
+});
+const firestore = getFirestore(app);
+
 let map;
-const geoFirestore = new GeoFirestore(firestore);
-const geoCollectionRef = geoFirestore.collection('viewers');
+const viewers = collection(firestore, 'viewers');
 let subscription;
 const markers = {};
 const radius = 1500;
@@ -13,13 +34,10 @@ function queryFirestore(location) {
     subscription = false;
   }
 
-  const query = geoCollectionRef.near({
-    center: new firebase.firestore.GeoPoint(location.lat, location.lng),
-    radius
-  });
+  const query = {center: new GeoPoint(location.lat, location.lng), radius};
 
   console.log('New query subscription created');
-  subscription = query.onSnapshot((snapshot) => {
+  subscription = geoOnSnapshot(viewers, query)((snapshot) => {
     console.log(snapshot.docChanges())
     snapshot.docChanges().forEach((change) => {
       switch (change.type) {
@@ -43,21 +61,21 @@ function queryFirestore(location) {
 function getInFirestore(location) {
   location.lat = Number(location.lat.toFixed(1));
   location.lng = Number(location.lng.toFixed(1));
-  const hash = Geokit.hash(location);
+  const key = hash(location);
 
-  geoCollectionRef.doc(hash).get().then((snapshot) => {
+  getDoc(doc(viewers, key)).then((snapshot) => {
     let data = snapshot.data();
     if (!data) {
       data = {
         count: 1,
-        coordinates: new firebase.firestore.GeoPoint(location.lat, location.lng)
+        coordinates: new GeoPoint(location.lat, location.lng)
       };
       console.log('Provided key is not in Firestore, adding document: ', JSON.stringify(data));
-      createInFirestore(hash, data);
+      createInFirestore(key, data);
     } else {
       data.count++;
       console.log('Provided key is in Firestore, updating document: ', JSON.stringify(data));
-      updateInFirestore(hash, data);
+      updateInFirestore(key, data);
     }
   }, (error) => {
     console.log('Error: ' + error);
@@ -66,7 +84,7 @@ function getInFirestore(location) {
 
 // Create/set viewer's location in Firestore
 function createInFirestore(key, data) {
-  geoCollectionRef.doc(key).set(data).then(() => {
+  geoSetDoc(doc(viewers, key), data).then(() => {
     console.log('Provided document has been added in Firestore');
   }, (error) => {
     console.log('Error: ' + error);
@@ -75,7 +93,7 @@ function createInFirestore(key, data) {
 
 // Update viewer's location in Firestore
 function updateInFirestore(key, data) {
-  geoCollectionRef.doc(key).update(data).then(() => {
+  geoUpdateDoc(doc(viewers, key), data).then(() => {
     console.log('Provided document has been updated in Firestore');
   }, (error) => {
     console.log('Error: ' + error);
@@ -84,7 +102,7 @@ function updateInFirestore(key, data) {
 
 
 // Initialize Map
-function initMap() {
+window.initMap = function initMap() {
   var userLocation;
   var mapCenter;
 
@@ -122,12 +140,12 @@ function initMap() {
       lng: getCenter.lng()
     };
 
-    if (!mapCenter || Geokit.distance(mapCenter, center) > (radius * 0.7)) {
+    if (!mapCenter || distance(mapCenter, center) > (radius * 0.7)) {
       mapCenter = center;
       queryFirestore(center);
     }
   });
-}
+};
 
 // Add Marker to Google Maps
 function addMarker(key, data) {
@@ -180,3 +198,9 @@ function updateMarker(key, data) {
     addMarker(key, data);
   }
 }
+
+// Load Google Maps once `initMap` exists, since modules run after async scripts may have fired their callback
+const maps = document.createElement('script');
+maps.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyDFnedGL4qr_jenIpWYpbvot8s7Vuay_88&callback=initMap';
+maps.async = true;
+document.head.appendChild(maps);

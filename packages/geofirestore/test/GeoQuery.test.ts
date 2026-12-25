@@ -385,31 +385,6 @@ describe('GeoQuery Tests:', () => {
       });
     });
 
-    it('get() returns data, when not on web', async () => {
-      const query = new GeoQuery(collection);
-      await stubDatabase();
-      query['_isWeb'] = false;
-      const snapshot = await query.get();
-      const result = snapshot.docs.map(d => d.data());
-      expectDeepMembers(result, validGeoDocumentData());
-    });
-
-    it('get() returns data, with geo related filters, when not on web', async () => {
-      const center = new firebase.firestore.GeoPoint(1, 2);
-      let query = new GeoQuery(collection);
-      await stubDatabase();
-      query = query.near({center, radius: 1000});
-      query['_isWeb'] = false;
-      const snapshot = await query.get();
-      const result = snapshot.docs.map(d => d.data());
-      expectDeepMembers(
-        result,
-        validGeoDocumentData().filter(
-          e => calculateDistance(center, e.g.geopoint) <= 1000,
-        ),
-      );
-    });
-
     it('get() returns data from server (web only)', async () => {
       const query = new GeoQuery(collection);
       await stubDatabase();

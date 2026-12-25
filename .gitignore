@@ -1,8 +1,6 @@
 # Folders
 .firebase/
 .nyc_output/
-.rollup.cache/
-.rpt2_cache/
 coverage/
 dist/
 docs/

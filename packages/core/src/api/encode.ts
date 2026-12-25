@@ -1,6 +1,6 @@
 import {hash} from 'geokit';
 
-import {GeoFirestoreTypes} from '../definitions';
+import {type GeoFirestoreTypes} from '../definitions';
 import {findGeoPoint} from '../utils';
 import {validateLocation} from './validate';
 
@@ -71,7 +71,7 @@ export function encodeDocumentUpdate(
  * @return The document encoded as GeoDocument object.
  */
 export function encodeGeoDocument(
-  geopoint: GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint,
+  geopoint: GeoFirestoreTypes.GeoPoint,
   documentData: GeoFirestoreTypes.DocumentData,
 ): GeoFirestoreTypes.GeoDocumentData {
   validateLocation(geopoint);

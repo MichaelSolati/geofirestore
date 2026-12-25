@@ -34,6 +34,10 @@ All packages share a lockstep version managed with `bumpp`, `syncpack`, and `con
 - Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (enforced by `commitlint` in `.husky/commit-msg`).
 - Releases run from GitHub Actions (`Release` workflow, `workflow_dispatch` on `main`), publishing both packages to npm via OIDC trusted publishing (`--provenance`), deploying TypeDoc sites to Firebase Hosting, and tagging the release commit.
 
+## Upgrading from 5.x
+
+See [MIGRATION.md](MIGRATION.md).
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request.

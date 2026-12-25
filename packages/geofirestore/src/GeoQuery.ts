@@ -1,5 +1,5 @@
 import {
-  GeoFirestoreTypes,
+  type GeoFirestoreTypes,
   geoQueryGet,
   geoQueryOnSnapshot,
   GeoQuerySnapshot,
@@ -14,28 +14,21 @@ import {GeoFirestore} from './GeoFirestore';
  * ordering.
  */
 export class GeoQuery {
-  private _center:
-    GeoFirestoreTypes.cloud.GeoPoint | GeoFirestoreTypes.web.GeoPoint;
+  private _center: GeoFirestoreTypes.GeoPoint;
   private _limit: number;
   private _radius: number;
-  private _isWeb: boolean;
 
   /**
    * @param _query The `Query` instance.
    * @param queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
    */
   constructor(
-    private _query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
+    private _query: GeoFirestoreTypes.NativeQuery,
     queryCriteria?: GeoFirestoreTypes.QueryCriteria,
   ) {
     if (Object.prototype.toString.call(_query) !== '[object Object]') {
       throw new Error('Query must be an instance of a Firestore Query');
     }
-    this._isWeb =
-      Object.prototype.toString.call(
-        (_query as GeoFirestoreTypes.web.CollectionReference).firestore
-          .enablePersistence,
-      ) === '[object Function]';
     if (queryCriteria) {
       if (typeof queryCriteria.limit === 'number') {
         this._limit = queryCriteria.limit;
@@ -51,7 +44,7 @@ export class GeoQuery {
   }
 
   /** The native `Query` instance. */
-  get native(): GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query {
+  get native(): GeoFirestoreTypes.NativeQuery {
     return this._query;
   }
 
@@ -88,7 +81,7 @@ export class GeoQuery {
    * @return A Promise that will be resolved with the results of the GeoQuery.
    */
   get(
-    options: GeoFirestoreTypes.web.GetOptions = {source: 'default'},
+    options: GeoFirestoreTypes.GetOptions = {source: 'default'},
   ): Promise<GeoQuerySnapshot> {
     return geoQueryGet(this._query, this._queryCriteria, options);
   }
@@ -140,10 +133,7 @@ export class GeoQuery {
    * @return The created GeoQuery.
    */
   where(
-    fieldPath:
-      | string
-      | GeoFirestoreTypes.cloud.FieldPath
-      | GeoFirestoreTypes.web.FieldPath,
+    fieldPath: string | GeoFirestoreTypes.FieldPath,
     opStr: GeoFirestoreTypes.WhereFilterOp,
     value: any,
   ): GeoQuery {
