@@ -1,8 +1,6 @@
 # Folders
 .firebase/
 .nyc_output/
-.rollup.cache/
-.rpt2_cache/
 coverage/
 dist/
 docs/
@@ -10,6 +8,7 @@ functions/etc/
 functions/lib/
 graphify-out/
 node_modules/
+packages/*/LICENSE.md
 
 # Files
 .DS_Store

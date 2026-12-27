@@ -385,31 +385,6 @@ describe('GeoQuery Tests:', () => {
       });
     });
 
-    it('get() returns data, when not on web', async () => {
-      const query = new GeoQuery(collection);
-      await stubDatabase();
-      query['_isWeb'] = false;
-      const snapshot = await query.get();
-      const result = snapshot.docs.map(d => d.data());
-      expectDeepMembers(result, validGeoDocumentData());
-    });
-
-    it('get() returns data, with geo related filters, when not on web', async () => {
-      const center = new firebase.firestore.GeoPoint(1, 2);
-      let query = new GeoQuery(collection);
-      await stubDatabase();
-      query = query.near({center, radius: 1000});
-      query['_isWeb'] = false;
-      const snapshot = await query.get();
-      const result = snapshot.docs.map(d => d.data());
-      expectDeepMembers(
-        result,
-        validGeoDocumentData().filter(
-          e => calculateDistance(center, e.g.geopoint) <= 1000,
-        ),
-      );
-    });
-
     it('get() returns data from server (web only)', async () => {
       const query = new GeoQuery(collection);
       await stubDatabase();
@@ -459,6 +434,29 @@ describe('GeoQuery Tests:', () => {
       const result = snapshot.docs.map(d => d.data());
       expect(snapshot.size).toBe(n);
       expectDeepMembers(result, dummyLimitedData);
+    });
+
+    it('get() honors `limit` passed inside `near({center, radius, limit})`', async () => {
+      await stubDatabase();
+      const base = new GeoQuery(collection);
+      const limited = base.near({
+        center: new firebase.firestore.GeoPoint(1, 2),
+        radius: 1000,
+        limit: 1,
+      });
+      const snapshot = await limited.get();
+      expect(snapshot.size).toBe(1);
+    });
+
+    it('limit() and near() do not mutate the base GeoQuery instance', async () => {
+      await stubDatabase();
+      const base = new GeoQuery(collection);
+      base.limit(1).near({
+        center: new firebase.firestore.GeoPoint(1, 2),
+        radius: 1,
+      });
+      const snapshot = await base.get();
+      expect(snapshot.size).toBe(validGeoDocumentData().length);
     });
   });
 

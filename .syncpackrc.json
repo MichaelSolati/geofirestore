@@ -2,15 +2,22 @@
   "semverGroups": [
     {
       "label": "Internal workspace dependencies use caret range",
-      "dependencies": ["geofirestore-core"],
-      "dependencyTypes": ["prod", "dev"],
+      "dependencies": [
+        "geofirestore-core"
+      ],
+      "dependencyTypes": [
+        "prod",
+        "dev"
+      ],
       "range": "^"
     }
   ],
   "versionGroups": [
     {
       "label": "Peer dependencies allow broader compatible ranges",
-      "dependencyTypes": ["peer"],
+      "dependencyTypes": [
+        "peer"
+      ],
       "isIgnored": true
     }
   ],
@@ -32,10 +39,10 @@
     "repository",
     "bugs",
     "type",
+    "sideEffects",
     "main",
-    "browser",
     "module",
-    "typings",
+    "types",
     "exports",
     "files",
     "engines",
@@ -45,6 +52,7 @@
     "dependencies",
     "optionalDependencies",
     "devDependencies",
-    "peerDependencies"
+    "peerDependencies",
+    "peerDependenciesMeta"
   ]
 }

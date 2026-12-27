@@ -40,6 +40,9 @@ jobs:
       - name: Build monorepo
         run: npm run build
 
+      - name: Verify package exports and types
+        run: npm run verify:packages
+
       - name: Run linters and type checks
         run: npm run lint
 

@@ -8,6 +8,12 @@ Full documentation is available at [https://core.geofirestore.com](https://core.
 
 Lightweight location-based querying and encoding of Firebase Firestore documents for `geofirestore`.
 
+## Entry points
+
+- `geofirestore-core`: encoding, validation, and geo queries for SDKs with method-style queries (`firebase/compat` and `@google-cloud/firestore`). It imports neither SDK.
+- `geofirestore-core/web`: the same geo queries for the modular Firebase SDK (`firebase/firestore`).
+- `createGeoQueryGet()` and `createGeoQueryOnSnapshot()` build geo queries for any SDK from a `GeoQueryAdapter`.
+
 ## Contributing
 
 This package lives in the [geofirestore monorepo](https://github.com/MichaelSolati/geofirestore) under `packages/core`. Read [CONTRIBUTING.md](../../CONTRIBUTING.md) before opening a pull request.

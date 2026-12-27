@@ -1,4 +1,4 @@
-import {encodeDocumentAdd, GeoFirestoreTypes} from 'geofirestore-core';
+import {encodeDocumentAdd, type GeoFirestoreTypes} from 'geofirestore-core';
 
 import {GeoDocumentReference} from './GeoDocumentReference';
 import {GeoQuery} from './GeoQuery';
@@ -13,18 +13,14 @@ export class GeoCollectionReference extends GeoQuery {
    * @param _customKey Key to use for GeoPoints in a collection.
    */
   constructor(
-    private _collection:
-      | GeoFirestoreTypes.cloud.CollectionReference
-      | GeoFirestoreTypes.web.CollectionReference,
+    private _collection: GeoFirestoreTypes.NativeCollectionReference,
     private _customKey?: string,
   ) {
     super(_collection);
   }
 
   /** The native `CollectionReference` instance. */
-  get native():
-    | GeoFirestoreTypes.cloud.CollectionReference
-    | GeoFirestoreTypes.web.CollectionReference {
+  get native(): GeoFirestoreTypes.NativeCollectionReference {
     return this._collection;
   }
 
@@ -62,7 +58,7 @@ export class GeoCollectionReference extends GeoQuery {
     documentData: GeoFirestoreTypes.DocumentData,
     customKey: string = this._customKey,
   ): Promise<GeoDocumentReference> {
-    return (this._collection as GeoFirestoreTypes.cloud.CollectionReference)
+    return (this._collection as GeoFirestoreTypes.NativeCollectionReference)
       .add(encodeDocumentAdd(documentData, customKey))
       .then(doc => new GeoDocumentReference(doc));
   }

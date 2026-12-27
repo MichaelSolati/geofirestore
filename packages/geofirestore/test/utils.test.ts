@@ -23,6 +23,7 @@ describe('Utils Tests:', () => {
         mergeFields,
       });
       expect(sanitizeSetOptions(dummySetOptions).customKey).toBeUndefined();
+      expect(sanitizeSetOptions(undefined)).toBeUndefined();
     });
   });
 });

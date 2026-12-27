@@ -1,6 +1,6 @@
 import {validateHash} from 'geokit';
 
-import {GeoFirestoreTypes} from '../definitions';
+import {type GeoFirestoreTypes} from '../definitions';
 
 /**
  * Validates the inputted GeoDocument object and throws an error, or returns boolean, if it is invalid.
@@ -63,7 +63,7 @@ export function validateLimit(limit: number, flag = false): boolean {
  * @param flag Tells function to send up boolean if not valid instead of throwing an error.
  */
 export function validateLocation(
-  location: GeoFirestoreTypes.web.GeoPoint | GeoFirestoreTypes.cloud.GeoPoint,
+  location: GeoFirestoreTypes.GeoPoint,
   flag = false,
 ): boolean {
   let error: string;

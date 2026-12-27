@@ -1,51 +1,59 @@
-import {GeoFirestoreTypes} from '../definitions';
+import {type GeoQueryAdapter, methodAdapter} from '../adapter';
+import {type GeoFirestoreTypes} from '../definitions';
 import {calculateDistance, generateQuery} from '../utils';
 import {GeoQuerySnapshot} from './snapshot';
 import {validateQueryCriteria} from './validate';
 
 /**
- * Executes a query and returns the result(s) as a GeoQuerySnapshot.
+ * Creates a `geoQueryGet` function for the Firestore SDK `adapter` describes.
  *
- * WEB CLIENT ONLY
- * Note: By default, get() attempts to provide up-to-date data when possible by waiting for data from the server, but it may return
- * cached data or fail if you are offline and the server cannot be reached. This behavior can be altered via the `GetOptions` parameter.
- *
- * @param query The Firestore Query instance.
- * @param queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
+ * @param adapter The adapter of the Firestore SDK the queries belong to.
  */
-export function geoQueryGet(
-  query: GeoFirestoreTypes.cloud.Query | GeoFirestoreTypes.web.Query,
-  queryCriteria: GeoFirestoreTypes.QueryCriteria,
-  options: GeoFirestoreTypes.web.GetOptions = {source: 'default'},
-): Promise<GeoQuerySnapshot> {
-  const isWeb =
-    Object.prototype.toString.call(
-      (query as GeoFirestoreTypes.web.CollectionReference).firestore
-        .enablePersistence,
-    ) === '[object Function]';
+export function createGeoQueryGet<Q>(adapter: GeoQueryAdapter<Q>) {
+  /**
+   * Executes a query and returns the result(s) as a GeoQuerySnapshot.
+   *
+   * Note: By default, get() attempts to provide up-to-date data when possible by waiting for data from the server, but it may return
+   * cached data or fail if you are offline and the server cannot be reached. The `options` parameter (Web SDK only) alters this.
+   *
+   * @param query The Firestore Query instance.
+   * @param queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
+   * @param options Options for how to get the data (Web SDK only).
+   */
+  return (
+    query: Q,
+    queryCriteria: GeoFirestoreTypes.QueryCriteria,
+    options: GeoFirestoreTypes.GetOptions = {source: 'default'},
+  ): Promise<GeoQuerySnapshot> => {
+    if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
+      const queries = generateQuery(query, queryCriteria, adapter).map(q =>
+        adapter.get(q, options),
+      );
 
-  if (queryCriteria.center && typeof queryCriteria.radius === 'number') {
-    const queries = generateQuery(query, queryCriteria).map(q =>
-      isWeb ? q.get(options) : q.get(),
-    );
+      return Promise.all(queries).then(value =>
+        new GeoQueryGet(value, queryCriteria).getGeoQuerySnapshot(),
+      );
+    }
 
-    return Promise.all(queries).then(value =>
-      new GeoQueryGet(value, queryCriteria).getGeoQuerySnapshot(),
-    );
-  } else {
-    query = queryCriteria.limit ? query.limit(queryCriteria.limit) : query;
-    const promise = isWeb
-      ? (query as GeoFirestoreTypes.web.Query).get(options)
-      : (query as GeoFirestoreTypes.web.Query).get();
-
-    return promise.then(snapshot => new GeoQuerySnapshot(snapshot));
-  }
+    const limited = queryCriteria.limit
+      ? adapter.limit(query, queryCriteria.limit)
+      : query;
+    return adapter
+      .get(limited, options)
+      .then(snapshot => new GeoQuerySnapshot(snapshot));
+  };
 }
+
+/**
+ * Executes a query of a namespaced SDK (`firebase/compat` or `@google-cloud/firestore`) and returns the result(s) as a GeoQuerySnapshot.
+ */
+export const geoQueryGet = createGeoQueryGet(methodAdapter);
+
 /**
  * A `GeoJoinerGet` aggregates multiple `get` results.
  */
 export class GeoQueryGet {
-  private _docs: Map<string, GeoFirestoreTypes.web.QueryDocumentSnapshot> =
+  private _docs: Map<string, GeoFirestoreTypes.NativeQueryDocumentSnapshot> =
     new Map();
 
   /**
@@ -53,12 +61,12 @@ export class GeoQueryGet {
    * @param _queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
    */
   constructor(
-    snapshots: GeoFirestoreTypes.web.QuerySnapshot[],
+    snapshots: GeoFirestoreTypes.NativeQuerySnapshot[],
     private _queryCriteria: GeoFirestoreTypes.QueryCriteria,
   ) {
     validateQueryCriteria(_queryCriteria);
 
-    snapshots.forEach((snapshot: GeoFirestoreTypes.web.QuerySnapshot) => {
+    snapshots.forEach((snapshot: GeoFirestoreTypes.NativeQuerySnapshot) => {
       snapshot.docs.forEach(doc => {
         const distance = calculateDistance(
           this._queryCriteria.center,
@@ -107,7 +115,7 @@ export class GeoQueryGet {
           docs.map((doc, index) => {
             return {doc, newIndex: index, oldIndex: -1, type: 'added'};
           }),
-      } as GeoFirestoreTypes.web.QuerySnapshot,
+      } as GeoFirestoreTypes.NativeQuerySnapshot,
       this._queryCriteria.center,
     );
   }
