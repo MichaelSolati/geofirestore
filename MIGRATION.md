@@ -9,10 +9,10 @@ Version 6 supports the modular Firebase SDK and current SDK versions, and moves 
 | `firebase` must be `^12.0.0 \|\| ^13.0.0`. | Upgrade `firebase`. |
 | `@google-cloud/firestore` must be `^8.0.0 \|\| ^9.0.0`. | Upgrade `@google-cloud/firestore`. |
 | Both SDKs are optional peer dependencies. `geofirestore-core` no longer installs them. | Install the SDK you use. |
-| The UMD bundle (`dist/geofirestore.js`, `dist/geofirestore-core.js`) is gone. | Use an ESM CDN such as `https://esm.sh/geofirestore/web`, or a bundler. |
-| Packages use an `exports` map, and `main`, `module`, `browser`, and `typings` are replaced. | Import only from `geofirestore`, `geofirestore/web`, `geofirestore-core`, and `geofirestore-core/web`. Deep imports from `dist/` no longer resolve. |
-| `GeoFirestoreTypes.web.*` and `GeoFirestoreTypes.cloud.*` are gone. | Use `GeoFirestoreTypes.Native*` structural types, or your SDK's own types. |
-| `GeoQueryOnSnapshot` takes an adapter as its third constructor argument. | Pass `methodAdapter` from `geofirestore-core`, or `webAdapter` from `geofirestore-core/web`. |
+| The UMD bundle (`dist/geofirestore.js`, `dist/geofirestore-core.js`) is gone. | Use an ESM CDN such as `https://esm.sh/geofirestore/web?deps=firebase@13` (pinning `?deps=firebase@...` avoids duplicate Firebase instances), or a bundler. |
+| Packages add `"type": "module"` and an `exports` map, remove `browser` and `typings`, and point `main`, `module`, and `types` at `dist/index.*`. | Import only from `geofirestore`, `geofirestore/web`, `geofirestore-core`, and `geofirestore-core/web`. Deep imports from `dist/` no longer resolve. |
+| `GeoFirestoreTypes.web.*` and `GeoFirestoreTypes.cloud.*` are gone (including `Settings`, which has no `NativeSettings` replacement). | Use `GeoFirestoreTypes.Native*` structural types, or your SDK's own types. |
+| `GeoQueryOnSnapshot` is internal and takes an adapter as its third constructor argument. | Use `geoQueryOnSnapshot` or `createGeoQueryOnSnapshot(adapter)` from `geofirestore-core` or `geofirestore-core/web`. |
 
 ## Staying on `firebase/compat` or `@google-cloud/firestore`
 

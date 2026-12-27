@@ -44,7 +44,7 @@ export function snapshotExists(snapshot: {
 }
 
 /**
- * Reads `docChanges`, which is an array in `@google-cloud/firestore` and a method in the Web SDK.
+ * Reads `docChanges`, supporting both method-based snapshots (Web SDK and `@google-cloud/firestore`) and plain-array snapshots.
  */
 export function snapshotDocChanges(
   snapshot: GeoFirestoreTypes.NativeQuerySnapshot,

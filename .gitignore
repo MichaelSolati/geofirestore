@@ -8,6 +8,7 @@ functions/etc/
 functions/lib/
 graphify-out/
 node_modules/
+packages/*/LICENSE.md
 
 # Files
 .DS_Store

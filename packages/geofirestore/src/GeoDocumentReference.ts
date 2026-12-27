@@ -7,7 +7,7 @@ import {
 import {GeoCollectionReference} from './GeoCollectionReference';
 import {GeoDocumentSnapshot} from './GeoDocumentSnapshot';
 import {GeoFirestore} from './GeoFirestore';
-import {sanitizeSetOptions} from './utils';
+import {sanitizeSetOptions} from './sanitize';
 
 /**
  * A `GeoDocumentReference` refers to a document location in a Firestore database and can be used to write, read, or listen to the

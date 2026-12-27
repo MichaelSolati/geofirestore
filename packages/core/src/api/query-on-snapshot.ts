@@ -80,8 +80,8 @@ export class GeoQueryOnSnapshot<Q = GeoFirestoreTypes.NativeQuery> {
 
   /**
    * @param _queries An array of Firestore Queries to aggregate.
-   * @param _adapter The adapter of the Firestore SDK the queries belong to.
    * @param _queryCriteria The query criteria of geo based queries, includes field such as center, radius, and limit.
+   * @param _adapter The adapter of the Firestore SDK the queries belong to.
    * @param _onNext A callback to be called every time a new `QuerySnapshot` is available.
    * @param _onError A callback to be called if the listen fails or is cancelled. No further callbacks will occur.
    */
@@ -253,7 +253,7 @@ export class GeoQueryOnSnapshot<Q = GeoFirestoreTypes.NativeQuery> {
           emitted: this._firstEmitted ? !!fromMap : false,
         };
 
-        if (this._queryCriteria.radius >= distance) {
+        if (distance !== null && this._queryCriteria.radius >= distance) {
           // Ensure doc in query radius
           // Ignore doc since it wasn't in map and was already 'removed'
           if (!fromMap && doc.change.type === 'removed') return;

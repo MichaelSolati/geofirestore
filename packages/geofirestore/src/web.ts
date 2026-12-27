@@ -19,14 +19,14 @@ import {
   geoQueryOnSnapshot as geoOnSnapshot,
 } from 'geofirestore-core/web';
 
-import {sanitizeSetOptions} from './utils';
+import {sanitizeSetOptions} from './sanitize';
 
-export {GeoQuerySnapshot} from 'geofirestore-core';
+export {type GeoFirestoreTypes, GeoQuerySnapshot} from 'geofirestore-core';
 export {geoGetDocs, geoOnSnapshot};
 
 type Options = GeoFirestoreTypes.SetOptions;
 const nativeOptions = (options?: Options) =>
-  sanitizeSetOptions(options) as WebSetOptions;
+  sanitizeSetOptions(options) as WebSetOptions | undefined;
 
 /**
  * Adds a document to `collection`, with its GeoPoint encoded for geo queries.
@@ -55,11 +55,11 @@ export function geoSetDoc(
   documentData: GeoFirestoreTypes.DocumentData,
   options?: Options,
 ): Promise<void> {
-  return setDoc(
-    reference,
-    encodeDocumentSet(documentData, options),
-    nativeOptions(options),
-  );
+  const encoded = encodeDocumentSet(documentData, options);
+  const sanitized = nativeOptions(options);
+  return sanitized
+    ? setDoc(reference, encoded, sanitized)
+    : setDoc(reference, encoded);
 }
 
 /**
@@ -86,11 +86,13 @@ export function geoSet<T extends WriteBatch | Transaction>(
   documentData: GeoFirestoreTypes.DocumentData,
   options?: Options,
 ): T {
-  (writer as WriteBatch).set(
-    reference,
-    encodeDocumentSet(documentData, options),
-    nativeOptions(options),
-  );
+  const encoded = encodeDocumentSet(documentData, options);
+  const sanitized = nativeOptions(options);
+  if (sanitized) {
+    (writer as WriteBatch).set(reference, encoded, sanitized);
+  } else {
+    (writer as WriteBatch).set(reference, encoded);
+  }
   return writer;
 }
 

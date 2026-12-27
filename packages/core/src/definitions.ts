@@ -227,15 +227,15 @@ export namespace GeoFirestoreTypes {
     parent: NativeCollectionReference;
     path: string;
     collection(collectionPath: string): NativeCollectionReference;
-    delete(): Promise<void>;
+    delete(): Promise<any>;
     get(options?: GetOptions): Promise<NativeDocumentSnapshot>;
     isEqual(other: any): boolean;
     onSnapshot(
       onNext: (snapshot: any) => void,
       onError?: (error: any) => void,
     ): () => void;
-    set(data: any, options?: any): Promise<void>;
-    update(...args: any[]): Promise<void>;
+    set(data: any, options?: any): Promise<any>;
+    update(...args: any[]): Promise<any>;
   }
   export interface NativeFirestore {
     batch(): NativeWriteBatch;
@@ -248,12 +248,12 @@ export namespace GeoFirestoreTypes {
   }
   export interface NativeTransaction {
     delete(documentRef: any): NativeTransaction;
-    get(documentRef: any): Promise<NativeDocumentSnapshot>;
+    get(documentRef: any): Promise<any>;
     set(documentRef: any, data: any, options?: any): NativeTransaction;
     update(documentRef: any, ...args: any[]): NativeTransaction;
   }
   export interface NativeWriteBatch {
-    commit(): Promise<void>;
+    commit(): Promise<any>;
     delete(documentRef: any): NativeWriteBatch;
     set(documentRef: any, data: any, options?: any): NativeWriteBatch;
     update(documentRef: any, ...args: any[]): NativeWriteBatch;

@@ -40,7 +40,7 @@ GeoFirestore ships ES modules and CommonJS. It no longer ships a script-tag (UMD
 
 ```HTML
 <script type="module">
-  import {geoGetDocs} from 'https://esm.sh/geofirestore/web';
+  import {geoGetDocs} from 'https://esm.sh/geofirestore/web?deps=firebase@13';
 </script>
 ```
 
@@ -174,7 +174,7 @@ The `limit` filtering method is exposed through GeoFirestore, however there are 
 
 ## Upgrading
 
-Version 6 requires `firebase` 12 or later, or `@google-cloud/firestore` 8 or later, and drops the UMD bundle. See [MIGRATION.md](https://github.com/MichaelSolati/geofirestore/blob/main/MIGRATION.md).
+Version 6 requires `firebase` (`^12.0.0 || ^13.0.0`) or `@google-cloud/firestore` (`^8.0.0 || ^9.0.0`), and drops the UMD bundle. See [MIGRATION.md](https://github.com/MichaelSolati/geofirestore/blob/main/MIGRATION.md).
 
 ## Contributing
 

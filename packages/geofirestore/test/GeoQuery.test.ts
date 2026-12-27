@@ -435,6 +435,29 @@ describe('GeoQuery Tests:', () => {
       expect(snapshot.size).toBe(n);
       expectDeepMembers(result, dummyLimitedData);
     });
+
+    it('get() honors `limit` passed inside `near({center, radius, limit})`', async () => {
+      await stubDatabase();
+      const base = new GeoQuery(collection);
+      const limited = base.near({
+        center: new firebase.firestore.GeoPoint(1, 2),
+        radius: 1000,
+        limit: 1,
+      });
+      const snapshot = await limited.get();
+      expect(snapshot.size).toBe(1);
+    });
+
+    it('limit() and near() do not mutate the base GeoQuery instance', async () => {
+      await stubDatabase();
+      const base = new GeoQuery(collection);
+      base.limit(1).near({
+        center: new firebase.firestore.GeoPoint(1, 2),
+        radius: 1,
+      });
+      const snapshot = await base.get();
+      expect(snapshot.size).toBe(validGeoDocumentData().length);
+    });
   });
 
   describe('near():', () => {

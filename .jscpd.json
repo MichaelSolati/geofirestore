@@ -20,7 +20,8 @@
     "**/.git/**",
     "examples/**",
     "packages/core/docs/**",
-    "packages/geofirestore/docs/**"
+    "packages/geofirestore/docs/**",
+    "packages/*/LICENSE.md"
   ],
   "reporters": ["console"]
 }

@@ -40,7 +40,7 @@
     "test": "run-s -c \"test:*\"",
     "coverage": "run-s -c \"coverage:*\"",
     "prepare": "husky",
-    "verify:packages": "npm run build && npm exec --workspaces -- publint && npm exec --workspaces -- attw --pack . --profile node16"
+    "verify:packages": "npm run build && npm exec --workspaces -- publint && npm exec --workspaces -- attw --pack . --profile node16 && node scripts/verify-packages.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

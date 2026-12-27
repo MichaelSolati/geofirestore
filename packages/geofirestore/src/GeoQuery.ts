@@ -100,8 +100,7 @@ export class GeoQuery {
    */
   limit(limit: number): GeoQuery {
     validateLimit(limit);
-    this._limit = limit;
-    return new GeoQuery(this._query, this._queryCriteria);
+    return new GeoQuery(this._query, {...this._queryCriteria, limit});
   }
 
   /**
@@ -115,10 +114,14 @@ export class GeoQuery {
   near(newGeoQueryCriteria: GeoFirestoreTypes.QueryCriteria): GeoQuery {
     // Validate and save the new query criteria
     validateQueryCriteria(newGeoQueryCriteria, true);
-    this._center = newGeoQueryCriteria.center;
-    this._radius = newGeoQueryCriteria.radius;
-
-    return new GeoQuery(this._query, this._queryCriteria);
+    return new GeoQuery(this._query, {
+      ...this._queryCriteria,
+      center: newGeoQueryCriteria.center,
+      radius: newGeoQueryCriteria.radius,
+      ...(typeof newGeoQueryCriteria.limit === 'number'
+        ? {limit: newGeoQueryCriteria.limit}
+        : {}),
+    });
   }
 
   /**
